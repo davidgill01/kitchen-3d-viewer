@@ -236,9 +236,10 @@
         </div>
       </div>
 
-      <div class="toggles-row">
-        <label><input id="garageOpenChk" type="checkbox" checked /><span>Open Coffee Garage</span></label>
-        <label><input id="ceilingChk" type="checkbox" checked /><span>Ceiling & Skylight</span></label>
+      <div class="toggles-row" style="flex-wrap:wrap">
+        <label><input id="labelsChk" type="checkbox" checked /><span>Dimension Labels</span></label>
+        <label><input id="garageOpenChk" type="checkbox" checked /><span>Open Garage</span></label>
+        <label><input id="ceilingChk" type="checkbox" checked /><span>Ceiling</span></label>
       </div>
     </div>
   </div>
@@ -286,6 +287,7 @@
       color: 'sage',
       garageOpen: true,
       showCeiling: true,
+      showLabels: true,
       camPreset: 'photo',
       pos: [-26, 62, 108],
       yaw: 1.02,
@@ -306,10 +308,16 @@
 
     let faces = [];
     let miniRects = [];
+    let labels3D = [];
 
     function resetScene() {
       faces = [];
       miniRects = [];
+      labels3D = [];
+    }
+
+    function addLabel3D(x, y, z, text, norm) {
+      labels3D.push({ x, y, z, text, n: norm || null });
     }
 
     function addQuad(verts, norm, rgb, layer, stroke, doubleSided) {
@@ -460,6 +468,10 @@
           addShakerFace(x, kickH, fz, w, 30, facing, pal, 'horiz');
         }
         miniRects.push({ x, z, w, d, type: 'base', label });
+        if (label) {
+          const dir = facing === '+Z' ? 1 : -1;
+          addLabel3D(x + w * 0.5, 20, fz + dir * 2, label, [0, 0, dir]);
+        }
       } else {
         const fx = facing === '+X' ? x + d : x;
         addBox(facing === '+X' ? x : x + 3, 0, z, d - 3, kickH, w, pal.trim, 1, pal.stroke);
@@ -476,6 +488,10 @@
           addShakerFace(fx, kickH + 24, z, w, 6, facing, pal, 'horiz');
         }
         miniRects.push({ x, z, w: d, d: w, type: 'base', label });
+        if (label) {
+          const dir = facing === '+X' ? 1 : -1;
+          addLabel3D(fx + dir * 2, 20, z + w * 0.5, label, [dir, 0, 0]);
+        }
       }
     }
 
@@ -551,6 +567,7 @@
       addQuad([[wx1 - 2.2, wy0, 0.2], [wx1, wy0, 0.2], [wx1, wy1, 0.2], [wx1 - 2.2, wy1, 0.2]], [0, 0, 1], trimCol, 0, 'rgba(150,150,150,0.4)');
       const wmx = (wx0 + wx1) * 0.5;
       addQuad([[wmx - 1, wy0, 0.2], [wmx + 1, wy0, 0.2], [wmx + 1, wy1, 0.2], [wmx - 1, wy1, 0.2]], [0, 0, 1], trimCol, 0, 'rgba(150,150,150,0.4)');
+      addLabel3D(wmx, wy1 - 6, 1.5, '45¾" Window', [0, 0, 1]);
 
       // Right Wall & French Doors
       const dz0 = ROOM.DOOR_Z0, dz1 = ROOM.DOOR_Z0 + ROOM.DOOR_W, dh = ROOM.DOOR_H;
@@ -565,6 +582,7 @@
       addQuad([[ROOM.W - 0.3, 0, dz1 - 2.8], [ROOM.W - 0.3, 0, dz1], [ROOM.W - 0.3, dh, dz1], [ROOM.W - 0.3, dh, dz1 - 2.8]], [-1, 0, 0], dfCol, 0, dfStr);
       addQuad([[ROOM.W - 0.3, dh - 2.8, dz0], [ROOM.W - 0.3, dh - 2.8, dz1], [ROOM.W - 0.3, dh, dz1], [ROOM.W - 0.3, dh, dz0]], [-1, 0, 0], dfCol, 0, dfStr);
       const dmz = (dz0 + dz1) * 0.5;
+      addLabel3D(ROOM.W - 2, dh - 7, dmz, '60⅞" French Doors', [-1, 0, 0]);
       addQuad([[ROOM.W - 0.3, 0, dmz - 1.6], [ROOM.W - 0.3, 0, dmz + 1.6], [ROOM.W - 0.3, dh, dmz + 1.6], [ROOM.W - 0.3, dh, dmz - 1.6]], [-1, 0, 0], dfCol, 0, dfStr);
       addQuad([[ROOM.W - 0.3, 0, dz0], [ROOM.W - 0.3, 0, dz1], [ROOM.W - 0.3, 9.5, dz1], [ROOM.W - 0.3, 9.5, dz0]], [-1, 0, 0], dfCol, 0, dfStr);
       for (let r = 1; r <= 2; r++) {
@@ -598,12 +616,14 @@
         addShakerFace(cx, 4.5, 24, 18, 50, '+Z', pal, 'horiz');
         addShakerFace(cx, 54.5, 24, 18, 40, '+Z', pal, 'vertL');
         miniRects.push({ x: cx, z: 0, w: 18, d: 24, type: 'tall', label: '18" Pantry' });
+        addLabel3D(cx + 9, 50, 26, '18" Pantry (90"H)', [0, 0, 1]);
 
         addBox(ROOM.SINK_X0 + 4.75, 34.5, 0, 96.5, 1.4, 25.4, counterCol, 1, counterStroke);
         addQuad([[scx - 14.4, 36.1, 21.5], [scx + 14.4, 36.1, 21.5], [scx + 14.4, 36.1, 4.5], [scx - 14.4, 36.1, 4.5]], [0, 1, 0], steelDark, 2, 'rgba(40,40,45,0.6)');
         addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, steel, 2);
         addBox(scx - 0.7, 48.5, 2.5, 1.4, 1.4, 7.2, steel, 2);
         addWallCabinet(ROOM.SINK_X0 + 4.75, 54.5, 0, 36, 40, 14.75, '+Z', 2, pal);
+        addLabel3D(ROOM.SINK_X0 + 4.75 + 18, 74, 16.5, '36" Upper', [0, 0, 1]);
       } else {
         addBox(0, 0, 0, 24, 34.5, 24, pal.trim, 1, pal.stroke);
         addBaseCabinet(0, 24, 30, 24, '+X', '3drawers', pal, '30" Pen');
@@ -612,6 +632,7 @@
         addQuad([[0, 0, 24], [0, 0, 84], [0, 34.5, 84], [0, 34.5, 24]], [-1, 0, 0], pal.main, 1, pal.stroke);
         addBox(-13, 34.5, 0, 38.5, 1.5, 85.5, counterCol, 1, counterStroke);
         miniRects.push({ x: -13, z: 0, w: 38.5, d: 85.5, type: 'counter', label: 'Peninsula' });
+        addLabel3D(6, 38.5, 62, '85½" Peninsula (13" overhang)', null);
         addStool(-14, 34);
         addStool(-14, 54);
         addStool(-14, 74);
@@ -633,6 +654,7 @@
           addBox(19, sy + 2.0, 2.5, 5.2, 4.2, 5.2, [196, 192, 184], 2, 'rgba(120,116,110,0.4)');
           addBox(30, sy + 2.0, 2.5, 4.5, 4.8, 4.5, [152, 148, 138], 2, 'rgba(90,86,80,0.4)');
         }
+        addLabel3D(23.5, 83, 8, '41" Oak Shelves (×3)', [0, 0, 1]);
 
         addBaseCabinet(ROOM.W - 24, 24, 31.5, 24, '-X', '1drawer1door', pal, '30" Coffee');
         addBox(ROOM.W - 25.5, 34.5, 25.5, 25.5, 1.5, 30.5, counterCol, 1, counterStroke);
@@ -662,6 +684,8 @@
 
         addWallCabinet(ROOM.W - 15, 54.0, 25.5, 30.0, 36.0, 15.0, '-X', 2, pal);
         addBox(ROOM.W - 15.8, 90.0, 25.5, 15.8, 4.5, 30.8, pal.trim, 1, pal.stroke);
+        addLabel3D(gX + gW * 0.5, 65, gD + 2, '27" Coffee Garage', [0, 0, 1]);
+        addLabel3D(ROOM.W - 17, 72, 40.5, '30" Upper', [-1, 0, 0]);
 
         const dtCol = [142, 102, 68];
         addBox(-72, 29, 44, 36, 1.5, 64, dtCol, 1, 'rgba(85,58,36,0.45)');
@@ -694,7 +718,8 @@
       addQuad([[fx + fw, 23.5, fzFace], [fx, 23.5, fzFace], [fx, 24.3, fzFace], [fx + fw, 24.3, fzFace]], [0,0,-1], steelDark, 2);
       addQuad([[fx + fw/2 - 2.2, 38, fzFace - 0.8], [fx + fw/2 - 3.0, 38, fzFace - 0.8], [fx + fw/2 - 3.0, 56, fzFace - 0.8], [fx + fw/2 - 2.2, 56, fzFace - 0.8]], [0,0,-1], [220,224,230], 2, 'rgba(70,75,80,0.5)');
       addQuad([[fx + fw/2 + 3.0, 38, fzFace - 0.8], [fx + fw/2 + 2.2, 38, fzFace - 0.8], [fx + fw/2 + 2.2, 56, fzFace - 0.8], [fx + fw/2 + 3.0, 56, fzFace - 0.8]], [0,0,-1], [220,224,230], 2, 'rgba(70,75,80,0.5)');
-      miniRects.push({ x: 0, z: wallZ - 28, w: fridgeW, d: 28, type: 'appliance', label: 'Fridge' });
+      miniRects.push({ x: 0, z: wallZ - 28, w: fridgeW, d: 28, type: 'appliance', label: Math.round(fridgeW) + '" Fridge' });
+      addLabel3D(fridgeW * 0.5, 48, wallZ - 31.5, `${fridgeW === 39.25 ? '39¼"' : '37⅜"'} Fridge`, [0, 0, -1]);
       addWallCabinet(fPad, 74.5, wallZ - 24, fridgeW - fPad * 2, 20, 24, '-Z', 2, pal);
 
       let sx = fridgeW;
@@ -702,6 +727,7 @@
       addBaseCabinet(sx, baseZ, rightBaseW, 24, '-Z', rightFront, pal, rightBaseW + '" Drw');
       addBox(sx, 34.5, wallZ - 25.5, rightBaseW, 1.5, 25.5, counterCol, 1, counterStroke);
       addWallCabinet(sx, 54.5, upperZ, rightBaseW, 40, 14.75, '-Z', rightBaseW >= 24 ? 2 : 1, pal);
+      addLabel3D(sx + rightBaseW * 0.5, 74, upperZ - 2, rightBaseW + '" Upper', [0, 0, -1]);
       sx += rightBaseW + 0.5;
 
       addBox(sx, 0, wallZ - 26.5, rangeW, 35.8, 26.5, steel, 1, 'rgba(80,86,92,0.55)');
@@ -709,6 +735,7 @@
       addQuad([[sx + rangeW - 4, 28, wallZ - 27.4], [sx + 4, 28, wallZ - 27.4], [sx + 4, 29, wallZ - 27.4], [sx + rangeW - 4, 29, wallZ - 27.4]], [0,0,-1], [220,225,230], 2);
       addQuad([[sx + 1, 36.0, wallZ - 2.5], [sx + rangeW - 1, 36.0, wallZ - 2.5], [sx + rangeW - 1, 36.0, wallZ - 25.5], [sx + 1, 36.0, wallZ - 25.5]], [0,1,0], [38,40,44], 2);
       miniRects.push({ x: sx, z: wallZ - 26, w: rangeW, d: 26, type: 'appliance', label: '30" Range' });
+      addLabel3D(sx + rangeW * 0.5, 20, wallZ - 29, '30" Range', [0, 0, -1]);
       addBox(sx, 56.5, wallZ - 16, rangeW, 17, 16, steel, 1, 'rgba(80,86,92,0.5)');
       addQuad([[sx + rangeW - 7, 58.5, wallZ - 16.3], [sx + 2.5, 58.5, wallZ - 16.3], [sx + 2.5, 71.5, wallZ - 16.3], [sx + rangeW - 7, 71.5, wallZ - 16.3]], [0,0,-1], [30,34,40], 2);
       addWallCabinet(sx, 74.5, upperZ, rangeW, 20, 14.75, '-Z', 2, pal);
@@ -718,6 +745,7 @@
       addBaseCabinet(sx, baseZ, leftBaseW, 24, '-Z', leftFront, pal, leftBaseW + '" ' + (activeStoveMode === 'orig1836' ? 'Cab' : 'Drw'));
       addBox(sx, 34.5, wallZ - 25.5, leftBaseW, 1.5, 25.5, counterCol, 1, counterStroke);
       addWallCabinet(sx, 54.5, upperZ, leftBaseW, 40, 14.75, '-Z', leftBaseW >= 24 ? 2 : 1, pal);
+      addLabel3D(sx + leftBaseW * 0.5, 74, upperZ - 2, leftBaseW + '" Upper', [0, 0, -1]);
 
       drawMiniMap();
     }
@@ -826,6 +854,58 @@
           ctx.stroke();
         }
       }
+
+      // Draw crisp 3D proportion labels
+      if (state.showLabels && labels3D.length > 0) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const fontSize = Math.round(11.5 * dpr);
+        ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const projectedLabels = [];
+        for (let i = 0; i < labels3D.length; i++) {
+          const lb = labels3D[i];
+          if (lb.n) {
+            const vx = camX - lb.x, vy = camY - lb.y, vz = camZ - lb.z;
+            if (vx * lb.n[0] + vy * lb.n[1] + vz * lb.n[2] <= 0) continue;
+          }
+          const dx = lb.x - camX, dy = lb.y - camY, dz = lb.z - camZ;
+          const cx = dx * rx + dy * ry + dz * rz;
+          const cy = dx * ux + dy * uy + dz * uz;
+          const cz = dx * fx + dy * fy + dz * fz;
+          if (cz < 14 || cz > 290) continue;
+
+          const s = focal / cz;
+          const sx = halfW + cx * s;
+          const sy = halfH - cy * s;
+          if (sx < 10 || sx > w - 10 || sy < 10 || sy > h - 10) continue;
+          projectedLabels.push({ sx, sy, cz, text: lb.text });
+        }
+
+        // Draw far-to-near so closer labels stay on top
+        projectedLabels.sort((a, b) => b.cz - a.cz);
+        const padX = 6 * dpr, padY = 3.5 * dpr, rad = 5 * dpr;
+        for (let i = 0; i < projectedLabels.length; i++) {
+          const pl = projectedLabels[i];
+          const tw = ctx.measureText(pl.text).width;
+          const bw = tw + padX * 2;
+          const bh = fontSize + padY * 2;
+          const bx = pl.sx - bw * 0.5;
+          const by = pl.sy - bh * 0.5;
+
+          ctx.fillStyle = 'rgba(24, 26, 31, 0.78)';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, rad);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+          ctx.lineWidth = 1 * dpr;
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(pl.text, pl.sx, pl.sy + 0.5 * dpr);
+        }
+      }
     }
 
     const miniCanvas = document.getElementById('miniMap');
@@ -850,7 +930,18 @@
         mctx.strokeStyle = '#444';
         mctx.lineWidth = 0.7;
         mctx.strokeRect(MM.ox + r.x * MM.scale, MM.oy + r.z * MM.scale, r.w * MM.scale, r.d * MM.scale);
+
+        if (r.label && r.type !== 'counter' && r.w >= 16 && r.d >= 16) {
+          mctx.fillStyle = '#ffffff';
+          mctx.font = 'bold 8.5px sans-serif';
+          mctx.textAlign = 'center';
+          mctx.textBaseline = 'middle';
+          const shortLbl = r.label.replace(' Fridge', '"F').replace(' Range', 'R').replace(' Sink', 'S').replace(' Coffee', '"C').replace(' Pantry', 'P').replace(' Pen', '"').replace(' Drw', '"').replace(' Cab', '"').replace(' PO', '"').replace('""', '"');
+          mctx.fillText(shortLbl, MM.ox + (r.x + r.w * 0.5) * MM.scale, MM.oy + (r.z + r.d * 0.5) * MM.scale);
+        }
       }
+      mctx.textAlign = 'left';
+      mctx.textBaseline = 'alphabetic';
 
       mctx.strokeStyle = '#222';
       mctx.lineWidth = 2.5;
@@ -1017,6 +1108,9 @@
       });
     });
 
+    document.getElementById('labelsChk').addEventListener('change', (e) => {
+      state.showLabels = e.target.checked;
+    });
     document.getElementById('garageOpenChk').addEventListener('change', (e) => {
       state.garageOpen = e.target.checked;
       buildScene();
