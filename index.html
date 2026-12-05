@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>David Gill Kitchen — Interactive 3D Walkthrough</title>
+  <style>
+    :root {
+      --bg: #eef0ec;
+      --card: rgba(255, 255, 255, 0.92);
+      --fg: #181a1f;
+      --muted: #5c6370;
+      --border: rgba(24, 26, 31, 0.14);
+      --primary: #3f5742;
+      --primary-fg: #ffffff;
+      --secondary: #f2f3f0;
+      --secondary-fg: #262930;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    #viewCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #viewCanvas:active { cursor: grabbing; }
+
+    .panel {
+      position: fixed;
+      z-index: 20;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    #controlsPanel {
+      top: 12px;
+      left: 12px;
+      padding: 12px 14px;
+      width: 318px;
+      max-width: calc(100vw - 24px);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.25;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 0 0 0;
+    }
+    .section { margin-bottom: 10px; }
+    .section:last-child { margin-bottom: 0; }
+    .label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .flex-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      cursor: pointer;
+      transition: all 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    button:hover { filter: brightness(0.96); }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: transparent;
+    }
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.22);
+      display: inline-block;
+    }
+    .toggles-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .toggles-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .hidden { display: none !important; }
+
+    #miniPanel {
+      bottom: 12px;
+      right: 12px;
+      padding: 10px;
+    }
+    .mini-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    #posReadout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    #miniMap {
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: crosshair;
+    }
+
+    #helpBar {
+      bottom: 12px;
+      left: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    #helpBar strong { color: var(--fg); }
+    kbd {
+      background: var(--secondary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--fg);
+    }
+
+    @media (max-width: 640px) {
+      #helpBar { display: none; }
+      #miniPanel { padding: 7px; }
+      #miniMap { width: 150px; height: 136px; }
+      #controlsPanel { width: calc(100vw - 24px); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Viewport Canvas -->
+  <canvas id="viewCanvas"></canvas>
+
+  <!-- Top Left: Controls -->
+  <div id="controlsPanel" class="panel">
+    <div class="panel-header">
+      <div>
+        <h1 class="title">David Gill Kitchen — 3D Walkthrough</h1>
+        <p class="subtitle">Exact scale: 121¼" × 155" × 96"</p>
+      </div>
+      <button id="togglePanelBtn" type="button">Hide</button>
+    </div>
+
+    <div id="controlsBody">
+      <div class="section">
+        <div class="label">Layout</div>
+        <div class="grid-2">
+          <button data-layout="concept" class="layout-btn" type="button">New Concept</button>
+          <button data-layout="ikea" class="layout-btn" type="button">Current IKEA PDF</button>
+        </div>
+      </div>
+
+      <div id="stoveSymmetryWrap" class="section">
+        <div class="label">Stove Wall Proportions (123⅜")</div>
+        <div class="grid-3">
+          <button data-stove="ikea24" class="stove-btn" type="button" title='IKEA Standard: 24" + 30" + 24"'>24 / 30 / 24</button>
+          <button data-stove="custom27" class="stove-btn" type="button" title='Custom: 27" + 30" + 27"'>27 / 30 / 27</button>
+          <button data-stove="orig1836" class="stove-btn" type="button" title='Original PDF: 18" + 30" + 36"'>18 / 30 / 36</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label">Cabinet Fronts</div>
+        <div class="flex-wrap">
+          <button data-color="sage" class="color-btn" type="button"><span class="swatch" style="background:#7d8c78"></span>Sage</button>
+          <button data-color="white" class="color-btn" type="button"><span class="swatch" style="background:#f1f2ee"></span>White</button>
+          <button data-color="navy" class="color-btn" type="button"><span class="swatch" style="background:#2f4156"></span>Navy</button>
+          <button data-color="oak" class="color-btn" type="button"><span class="swatch" style="background:#c5a47e"></span>Oak</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label">Stand / Camera Viewpoint</div>
+        <div class="flex-wrap">
+          <button data-cam="photo" class="cam-btn" type="button">Target Photo</button>
+          <button data-cam="center" class="cam-btn" type="button">Center 360°</button>
+          <button data-cam="sink" class="cam-btn" type="button">Sink Wall</button>
+          <button data-cam="stove" class="cam-btn" type="button">Stove Wall</button>
+          <button data-cam="bird" class="cam-btn" type="button">Bird's-Eye</button>
+        </div>
+      </div>
+
+      <div class="toggles-row">
+        <label><input id="garageOpenChk" type="checkbox" checked /><span>Open Coffee Garage</span></label>
+        <label><input id="ceilingChk" type="checkbox" checked /><span>Ceiling & Skylight</span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Right: 2D Minimap -->
+  <div id="miniPanel" class="panel">
+    <div class="mini-header">
+      <span>2D Plan (Tap to move)</span>
+      <span id="posReadout"></span>
+    </div>
+    <canvas id="miniMap" width="210" height="190"></canvas>
+  </div>
+
+  <!-- Bottom Left: Navigation Help -->
+  <div id="helpBar" class="panel">
+    <strong>Navigate:</strong> Drag to look 360° &bull; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows to walk &bull; Scroll to zoom &bull; Click minimap to teleport
+  </div>
+
+  <script>
+  (() => {
+    const ROOM = {
+      W: 123.375,
+      SINK_X0: 2.125,
+      D: 155.0,
+      H: 96.0,
+      WIN_X0: 47.75,
+      WIN_W: 45.75,
+      WIN_Y0: 46.0,
+      WIN_H: 34.375,
+      DOOR_Z0: 57.0,
+      DOOR_W: 60.875,
+      DOOR_H: 82.0
+    };
+
+    const PALETTES = {
+      sage:  { main: [128, 145, 122], panel: [111, 129, 105], trim: [119, 136, 113], stroke: 'rgba(55,66,52,0.45)' },
+      white: { main: [243, 243, 239], panel: [228, 228, 223], trim: [236, 236, 232], stroke: 'rgba(130,130,125,0.42)' },
+      navy:  { main: [54, 74, 98],    panel: [42, 60, 82],    trim: [48, 67, 90],    stroke: 'rgba(20,30,44,0.55)' },
+      oak:   { main: [196, 162, 122], panel: [176, 141, 102], trim: [186, 152, 112], stroke: 'rgba(98,74,46,0.42)' }
+    };
+
+    const state = {
+      layout: 'concept',
+      stoveMode: 'ikea24',
+      color: 'sage',
+      garageOpen: true,
+      showCeiling: true,
+      camPreset: 'photo',
+      pos: [-26, 62, 108],
+      yaw: 1.02,
+      pitch: -0.10,
+      fov: 58
+    };
+
+    const CAM_PRESETS = {
+      center: { pos: [62, 62, 84],  yaw: 0.35,    pitch: -0.06, fov: 64 },
+      photo:  { pos: [-26, 62, 108], yaw: 1.02,   pitch: -0.10, fov: 58 },
+      sink:   { pos: [62, 60, 110], yaw: 0.0,     pitch: -0.05, fov: 62 },
+      stove:  { pos: [62, 60, 48],  yaw: Math.PI, pitch: -0.05, fov: 62 },
+      bird:   { pos: [-55, 175, 195], yaw: 0.65,  pitch: -0.68, fov: 50 }
+    };
+
+    const canvas = document.getElementById('viewCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let faces = [];
+    let miniRects = [];
+
+    function resetScene() {
+      faces = [];
+      miniRects = [];
+    }
+
+    function addQuad(verts, norm, rgb, layer, stroke, doubleSided) {
+      const nx = norm[0], ny = norm[1], nz = norm[2];
+      const d1 = Math.max(0, nx * -0.28 + ny * 0.88 + nz * 0.38);
+      const d2 = Math.max(0, nx * 0.65 + ny * 0.35 + nz * -0.45);
+      const hemi = 0.5 + 0.5 * ny;
+      const amb = 0.56 + 0.14 * hemi;
+      const shade = Math.min(1.12, amb + d1 * 0.34 + d2 * 0.14);
+
+      const r = Math.min(255, Math.round(rgb[0] * shade));
+      const g = Math.min(255, Math.round(rgb[1] * shade));
+      const b = Math.min(255, Math.round(rgb[2] * shade));
+
+      const cx = (verts[0][0] + verts[1][0] + verts[2][0] + verts[3][0]) * 0.25;
+      const cy = (verts[0][1] + verts[1][1] + verts[2][1] + verts[3][1]) * 0.25;
+      const cz = (verts[0][2] + verts[1][2] + verts[2][2] + verts[3][2]) * 0.25;
+
+      faces.push({
+        v: verts,
+        n: norm,
+        c: [cx, cy, cz],
+        fill: `rgb(${r},${g},${b})`,
+        stroke: stroke || null,
+        layer: layer || 1,
+        ds: !!doubleSided
+      });
+    }
+
+    function addBox(x, y, z, w, h, d, rgb, layer = 1, stroke = null) {
+      const x1 = x + w, y1 = y + h, z1 = z + d;
+      addQuad([[x, y, z1], [x1, y, z1], [x1, y1, z1], [x, y1, z1]], [0, 0, 1], rgb, layer, stroke);
+      addQuad([[x1, y, z], [x, y, z], [x, y1, z], [x1, y1, z]], [0, 0, -1], rgb, layer, stroke);
+      addQuad([[x1, y, z1], [x1, y, z], [x1, y1, z], [x1, y1, z1]], [1, 0, 0], rgb, layer, stroke);
+      addQuad([[x, y, z], [x, y, z1], [x, y1, z1], [x, y1, z]], [-1, 0, 0], rgb, layer, stroke);
+      addQuad([[x, y1, z1], [x1, y1, z1], [x1, y1, z], [x, y1, z]], [0, 1, 0], rgb, layer, stroke);
+      addQuad([[x, y, z], [x1, y, z], [x1, y, z1], [x, y, z1]], [0, -1, 0], rgb, layer, stroke);
+    }
+
+    function addShakerFace(x, y, z, w, h, facing, pal, handleType) {
+      const gap = 0.3;
+      const pw = w - gap * 2;
+      const ph = h - gap * 2;
+      const st = Math.min(2.3, pw * 0.17, ph * 0.22);
+      const metal = [190, 196, 202];
+      const metalStroke = 'rgba(70,75,82,0.55)';
+      const eps = 0.25;
+
+      if (facing === '+Z' || facing === '-Z') {
+        const sx = x + gap, sy = y + gap;
+        const dir = facing === '+Z' ? 1 : -1;
+        const fz = z + dir * eps;
+        const iz = z + dir * (eps + 0.15);
+        const hz = z + dir * (eps + 0.9);
+        const n = [0, 0, dir];
+
+        const outer = dir > 0
+          ? [[sx, sy, fz], [sx + pw, sy, fz], [sx + pw, sy + ph, fz], [sx, sy + ph, fz]]
+          : [[sx + pw, sy, fz], [sx, sy, fz], [sx, sy + ph, fz], [sx + pw, sy + ph, fz]];
+        addQuad(outer, n, pal.main, 2, pal.stroke);
+
+        const ix0 = sx + st, ix1 = sx + pw - st, iy0 = sy + st, iy1 = sy + ph - st;
+        if (ix1 > ix0 + 1 && iy1 > iy0 + 1) {
+          const inner = dir > 0
+            ? [[ix0, iy0, iz], [ix1, iy0, iz], [ix1, iy1, iz], [ix0, iy1, iz]]
+            : [[ix1, iy0, iz], [ix0, iy0, iz], [ix0, iy1, iz], [ix1, iy1, iz]];
+          addQuad(inner, n, pal.panel, 2, pal.stroke);
+        }
+
+        if (handleType === 'horiz') {
+          const hw = Math.min(6.5, pw * 0.36);
+          const hx = sx + (pw - hw) / 2;
+          const hy = sy + ph - Math.min(2.6, ph * 0.25);
+          const hv = dir > 0
+            ? [[hx, hy, hz], [hx + hw, hy, hz], [hx + hw, hy + 0.6, hz], [hx, hy + 0.6, hz]]
+            : [[hx + hw, hy, hz], [hx, hy, hz], [hx, hy + 0.6, hz], [hx + hw, hy + 0.6, hz]];
+          addQuad(hv, n, metal, 2, metalStroke);
+        } else if (handleType === 'vertL' || handleType === 'vertR') {
+          const hh = Math.min(6.2, ph * 0.26);
+          const hx = handleType === 'vertL' ? sx + 1.3 : sx + pw - 1.9;
+          const hy = sy + Math.min(4.0, ph * 0.18);
+          const hv = dir > 0
+            ? [[hx, hy, hz], [hx + 0.6, hy, hz], [hx + 0.6, hy + hh, hz], [hx, hy + hh, hz]]
+            : [[hx + 0.6, hy, hz], [hx, hy, hz], [hx, hy + hh, hz], [hx + 0.6, hy + hh, hz]];
+          addQuad(hv, n, metal, 2, metalStroke);
+        }
+      } else {
+        const sz = z + gap, sy = y + gap;
+        const dir = facing === '+X' ? 1 : -1;
+        const fx = x + dir * eps;
+        const ix = x + dir * (eps + 0.15);
+        const hx = x + dir * (eps + 0.9);
+        const n = [dir, 0, 0];
+
+        const outer = dir > 0
+          ? [[fx, sy, sz + pw], [fx, sy, sz], [fx, sy + ph, sz], [fx, sy + ph, sz + pw]]
+          : [[fx, sy, sz], [fx, sy, sz + pw], [fx, sy + ph, sz + pw], [fx, sy + ph, sz]];
+        addQuad(outer, n, pal.main, 2, pal.stroke);
+
+        const iz0 = sz + st, iz1 = sz + pw - st, iy0 = sy + st, iy1 = sy + ph - st;
+        if (iz1 > iz0 + 1 && iy1 > iy0 + 1) {
+          const inner = dir > 0
+            ? [[ix, iy0, iz1], [ix, iy0, iz0], [ix, iy1, iz0], [ix, iy1, iz1]]
+            : [[ix, iy0, iz0], [ix, iy0, iz1], [ix, iy1, iz1], [ix, iy1, iz0]];
+          addQuad(inner, n, pal.panel, 2, pal.stroke);
+        }
+
+        if (handleType === 'horiz') {
+          const hw = Math.min(6.5, pw * 0.36);
+          const hz = sz + (pw - hw) / 2;
+          const hy = sy + ph - Math.min(2.6, ph * 0.25);
+          const hv = dir > 0
+            ? [[hx, hy, hz + hw], [hx, hy, hz], [hx, hy + 0.6, hz], [hx, hy + 0.6, hz + hw]]
+            : [[hx, hy, hz], [hx, hy, hz + hw], [hx, hy + 0.6, hz + hw], [hx, hy + 0.6, hz]];
+          addQuad(hv, n, metal, 2, metalStroke);
+        } else if (handleType === 'vertL' || handleType === 'vertR') {
+          const hh = Math.min(6.2, ph * 0.26);
+          const hz = handleType === 'vertL' ? sz + 1.3 : sz + pw - 1.9;
+          const hy = sy + Math.min(4.0, ph * 0.18);
+          const hv = dir > 0
+            ? [[hx, hy, hz + 0.6], [hx, hy, hz], [hx, hy + hh, hz], [hx, hy + hh, hz + 0.6]]
+            : [[hx, hy, hz], [hx, hy, hz + 0.6], [hx, hy + hh, hz + 0.6], [hx, hy + hh, hz]];
+          addQuad(hv, n, metal, 2, metalStroke);
+        }
+      }
+    }
+
+    function addBaseCabinet(x, z, w, d, facing, frontMode, pal, label) {
+      const kickH = 4.5, boxH = 30.0;
+      if (facing === '+Z' || facing === '-Z') {
+        const fz = facing === '+Z' ? z + d : z;
+        addBox(x, 0, facing === '+Z' ? z : z + 3, w, kickH, d - 3, pal.trim, 1, pal.stroke);
+        addBox(x, kickH, z, w, boxH, d, pal.trim, 1, pal.stroke);
+        if (frontMode === '2drawers') {
+          addShakerFace(x, kickH, fz, w, 15, facing, pal, 'horiz');
+          addShakerFace(x, kickH + 15, fz, w, 15, facing, pal, 'horiz');
+        } else if (frontMode === '3drawers') {
+          addShakerFace(x, kickH, fz, w, 12, facing, pal, 'horiz');
+          addShakerFace(x, kickH + 12, fz, w, 12, facing, pal, 'horiz');
+          addShakerFace(x, kickH + 24, fz, w, 6, facing, pal, 'horiz');
+        } else if (frontMode === '2doors') {
+          addShakerFace(x, kickH, fz, w / 2, 30, facing, pal, 'vertR');
+          addShakerFace(x + w / 2, kickH, fz, w / 2, 30, facing, pal, 'vertL');
+        } else if (frontMode === '1drawer1door') {
+          addShakerFace(x, kickH, fz, w, 20, facing, pal, 'vertL');
+          addShakerFace(x, kickH + 20, fz, w, 10, facing, pal, 'horiz');
+        } else if (frontMode === 'single') {
+          addShakerFace(x, kickH, fz, w, 30, facing, pal, 'horiz');
+        }
+        miniRects.push({ x, z, w, d, type: 'base', label });
+      } else {
+        const fx = facing === '+X' ? x + d : x;
+        addBox(facing === '+X' ? x : x + 3, 0, z, d - 3, kickH, w, pal.trim, 1, pal.stroke);
+        addBox(x, kickH, z, d, boxH, w, pal.trim, 1, pal.stroke);
+        if (frontMode === '1drawer1door') {
+          addShakerFace(fx, kickH, z, w, 20, facing, pal, 'vertL');
+          addShakerFace(fx, kickH + 20, z, w, 10, facing, pal, 'horiz');
+        } else if (frontMode === '2doors') {
+          addShakerFace(fx, kickH, z, w / 2, 30, facing, pal, 'vertR');
+          addShakerFace(fx, kickH, z + w / 2, w / 2, 30, facing, pal, 'vertL');
+        } else if (frontMode === '3drawers') {
+          addShakerFace(fx, kickH, z, w, 12, facing, pal, 'horiz');
+          addShakerFace(fx, kickH + 12, z, w, 12, facing, pal, 'horiz');
+          addShakerFace(fx, kickH + 24, z, w, 6, facing, pal, 'horiz');
+        }
+        miniRects.push({ x, z, w: d, d: w, type: 'base', label });
+      }
+    }
+
+    function addWallCabinet(x, y, z, w, h, d, facing, doors, pal) {
+      if (facing === '+Z' || facing === '-Z') {
+        const fz = facing === '+Z' ? z + d : z;
+        addBox(x, y, z, w, h, d, pal.trim, 1, pal.stroke);
+        if (doors === 2) {
+          addShakerFace(x, y, fz, w / 2, h, facing, pal, 'vertR');
+          addShakerFace(x + w / 2, y, fz, w / 2, h, facing, pal, 'vertL');
+        } else {
+          addShakerFace(x, y, fz, w, h, facing, pal, 'vertL');
+        }
+      } else {
+        const fx = facing === '+X' ? x + d : x;
+        addBox(x, y, z, d, h, w, pal.trim, 1, pal.stroke);
+        if (doors === 2) {
+          addShakerFace(fx, y, z, w / 2, h, facing, pal, 'vertR');
+          addShakerFace(fx, y, z + w / 2, w / 2, h, facing, pal, 'vertL');
+        } else {
+          addShakerFace(fx, y, z, w, h, facing, pal, 'vertL');
+        }
+      }
+    }
+
+    function addStool(cx, cz) {
+      const seatCol = [178, 142, 102];
+      const legCol = [55, 58, 64];
+      const sh = 25.5;
+      addBox(cx - 7.5, sh, cz - 6.5, 15, 1.5, 13, seatCol, 1, 'rgba(90,68,42,0.45)');
+      addBox(cx - 6.5, 0, cz - 5.5, 1.0, sh, 1.0, legCol, 1);
+      addBox(cx + 5.5, 0, cz - 5.5, 1.0, sh, 1.0, legCol, 1);
+      addBox(cx - 6.5, 0, cz + 4.5, 1.0, sh, 1.0, legCol, 1);
+      addBox(cx + 5.5, 0, cz + 4.5, 1.0, sh, 1.0, legCol, 1);
+      addBox(cx - 6.5, 8, cz - 5.5, 13, 0.8, 0.8, legCol, 1);
+      addBox(cx - 6.5, 8, cz + 4.7, 13, 0.8, 0.8, legCol, 1);
+    }
+
+    function buildScene() {
+      resetScene();
+      const pal = PALETTES[state.color] || PALETTES.sage;
+      const wallCol = [238, 236, 229];
+      const wallStroke = 'rgba(175,172,165,0.35)';
+      const trimCol = [248, 248, 246];
+      const counterCol = [246, 246, 244];
+      const counterStroke = 'rgba(165,165,160,0.5)';
+      const oakLight = [208, 180, 142];
+      const oakDark  = [194, 165, 128];
+      const steel = [184, 190, 196];
+      const steelDark = [82, 87, 94];
+      const blackFrame = [32, 34, 38];
+      const glassSky = [206, 228, 242];
+
+      const plankW = 10;
+      for (let z = 0; z < ROOM.D; z += plankW) {
+        const c = (Math.floor(z / plankW) % 2 === 0) ? oakLight : oakDark;
+        const z1 = Math.min(ROOM.D, z + plankW);
+        addQuad([[-90, 0, z1], [ROOM.W, 0, z1], [ROOM.W, 0, z], [-90, 0, z]], [0, 1, 0], c, 0, 'rgba(130,104,72,0.22)');
+      }
+      addQuad([[-0.8, 0.15, ROOM.D], [0.8, 0.15, ROOM.D], [0.8, 0.15, 0], [-0.8, 0.15, 0]], [0, 1, 0], [166, 136, 100], 0);
+
+      // Sink/Window Wall
+      const wx0 = ROOM.WIN_X0, wx1 = ROOM.WIN_X0 + ROOM.WIN_W;
+      const wy0 = ROOM.WIN_Y0, wy1 = ROOM.WIN_Y0 + ROOM.WIN_H;
+      addQuad([[-90, 0, 0], [wx0, 0, 0], [wx0, ROOM.H, 0], [-90, ROOM.H, 0]], [0, 0, 1], wallCol, 0, wallStroke);
+      addQuad([[wx1, 0, 0], [ROOM.W, 0, 0], [ROOM.W, ROOM.H, 0], [wx1, ROOM.H, 0]], [0, 0, 1], wallCol, 0, wallStroke);
+      addQuad([[wx0, 0, 0], [wx1, 0, 0], [wx1, wy0, 0], [wx0, wy0, 0]], [0, 0, 1], wallCol, 0, wallStroke);
+      addQuad([[wx0, wy1, 0], [wx1, wy1, 0], [wx1, ROOM.H, 0], [wx0, ROOM.H, 0]], [0, 0, 1], wallCol, 0, wallStroke);
+      addQuad([[wx0, wy0, -1], [wx1, wy0, -1], [wx1, wy1, -1], [wx0, wy1, -1]], [0, 0, 1], glassSky, 0);
+      addQuad([[wx0, wy0, 0.2], [wx1, wy0, 0.2], [wx1, wy0 + 2.2, 0.2], [wx0, wy0 + 2.2, 0.2]], [0, 0, 1], trimCol, 0, 'rgba(150,150,150,0.4)');
+      addQuad([[wx0, wy1 - 2.2, 0.2], [wx1, wy1 - 2.2, 0.2], [wx1, wy1, 0.2], [wx0, wy1, 0.2]], [0, 0, 1], trimCol, 0, 'rgba(150,150,150,0.4)');
+      addQuad([[wx0, wy0, 0.2], [wx0 + 2.2, wy0, 0.2], [wx0 + 2.2, wy1, 0.2], [wx0, wy1, 0.2]], [0, 0, 1], trimCol, 0, 'rgba(150,150,150,0.4)');
+      addQuad([[wx1 - 2.2, wy0, 0.2], [wx1, wy0, 0.2], [wx1, wy1, 0.2], [wx1 - 2.2, wy1, 0.2]], [0, 0, 1], trimCol, 0, 'rgba(150,150,150,0.4)');
+      const wmx = (wx0 + wx1) * 0.5;
+      addQuad([[wmx - 1, wy0, 0.2], [wmx + 1, wy0, 0.2], [wmx + 1, wy1, 0.2], [wmx - 1, wy1, 0.2]], [0, 0, 1], trimCol, 0, 'rgba(150,150,150,0.4)');
+
+      // Right Wall & French Doors
+      const dz0 = ROOM.DOOR_Z0, dz1 = ROOM.DOOR_Z0 + ROOM.DOOR_W, dh = ROOM.DOOR_H;
+      addQuad([[ROOM.W, 0, 0], [ROOM.W, 0, dz0], [ROOM.W, ROOM.H, dz0], [ROOM.W, ROOM.H, 0]], [-1, 0, 0], wallCol, 0, wallStroke);
+      addQuad([[ROOM.W, 0, dz1], [ROOM.W, 0, ROOM.D], [ROOM.W, ROOM.H, ROOM.D], [ROOM.W, ROOM.H, dz1]], [-1, 0, 0], wallCol, 0, wallStroke);
+      addQuad([[ROOM.W, dh, dz0], [ROOM.W, dh, dz1], [ROOM.W, ROOM.H, dz1], [ROOM.W, ROOM.H, dz0]], [-1, 0, 0], wallCol, 0, wallStroke);
+
+      const dfCol = state.layout === 'concept' ? blackFrame : trimCol;
+      const dfStr = state.layout === 'concept' ? 'rgba(10,10,12,0.8)' : 'rgba(140,140,140,0.5)';
+      addQuad([[ROOM.W + 0.5, 0, dz0], [ROOM.W + 0.5, 0, dz1], [ROOM.W + 0.5, dh, dz1], [ROOM.W + 0.5, dh, dz0]], [-1, 0, 0], [218, 232, 236], 0);
+      addQuad([[ROOM.W - 0.3, 0, dz0], [ROOM.W - 0.3, 0, dz0 + 2.8], [ROOM.W - 0.3, dh, dz0 + 2.8], [ROOM.W - 0.3, dh, dz0]], [-1, 0, 0], dfCol, 0, dfStr);
+      addQuad([[ROOM.W - 0.3, 0, dz1 - 2.8], [ROOM.W - 0.3, 0, dz1], [ROOM.W - 0.3, dh, dz1], [ROOM.W - 0.3, dh, dz1 - 2.8]], [-1, 0, 0], dfCol, 0, dfStr);
+      addQuad([[ROOM.W - 0.3, dh - 2.8, dz0], [ROOM.W - 0.3, dh - 2.8, dz1], [ROOM.W - 0.3, dh, dz1], [ROOM.W - 0.3, dh, dz0]], [-1, 0, 0], dfCol, 0, dfStr);
+      const dmz = (dz0 + dz1) * 0.5;
+      addQuad([[ROOM.W - 0.3, 0, dmz - 1.6], [ROOM.W - 0.3, 0, dmz + 1.6], [ROOM.W - 0.3, dh, dmz + 1.6], [ROOM.W - 0.3, dh, dmz - 1.6]], [-1, 0, 0], dfCol, 0, dfStr);
+      addQuad([[ROOM.W - 0.3, 0, dz0], [ROOM.W - 0.3, 0, dz1], [ROOM.W - 0.3, 9.5, dz1], [ROOM.W - 0.3, 9.5, dz0]], [-1, 0, 0], dfCol, 0, dfStr);
+      for (let r = 1; r <= 2; r++) {
+        const my = 9.5 + r * ((dh - 12.3) / 3);
+        addQuad([[ROOM.W - 0.2, my, dz0 + 2.5], [ROOM.W - 0.2, my, dz1 - 2.5], [ROOM.W - 0.2, my + 1.3, dz1 - 2.5], [ROOM.W - 0.2, my + 1.3, dz0 + 2.5]], [-1, 0, 0], dfCol, 0);
+      }
+      const q1z = dz0 + (dz1 - dz0) * 0.25, q3z = dz0 + (dz1 - dz0) * 0.75;
+      addQuad([[ROOM.W - 0.2, 9.5, q1z - 0.6], [ROOM.W - 0.2, 9.5, q1z + 0.6], [ROOM.W - 0.2, dh - 2.8, q1z + 0.6], [ROOM.W - 0.2, dh - 2.8, q1z - 0.6]], [-1, 0, 0], dfCol, 0);
+      addQuad([[ROOM.W - 0.2, 9.5, q3z - 0.6], [ROOM.W - 0.2, 9.5, q3z + 0.6], [ROOM.W - 0.2, dh - 2.8, q3z + 0.6], [ROOM.W - 0.2, dh - 2.8, q3z - 0.6]], [-1, 0, 0], dfCol, 0);
+
+      // Stove Wall
+      addQuad([[ROOM.W, 0, ROOM.D], [-90, 0, ROOM.D], [-90, ROOM.H, ROOM.D], [ROOM.W, ROOM.H, ROOM.D]], [0, 0, -1], wallCol, 0, wallStroke);
+
+      // Ceiling & Skylight
+      if (state.showCeiling) {
+        addQuad([[-90, ROOM.H, 0], [ROOM.W, ROOM.H, 0], [ROOM.W, ROOM.H, ROOM.D], [-90, ROOM.H, ROOM.D]], [0, -1, 0], [244, 244, 240], 0);
+        addQuad([[42, ROOM.H - 0.2, 34], [104, ROOM.H - 0.2, 34], [104, ROOM.H - 0.2, 60], [42, ROOM.H - 0.2, 60]], [0, -1, 0], [255, 255, 255], 0, 'rgba(180,190,200,0.6)');
+      }
+
+      if (state.layout === 'ikea') {
+        let cx = ROOM.SINK_X0 + 4.75 + 0.5;
+        addBaseCabinet(cx, 0, 24, 24, '+Z', '2drawers', pal, '24" Drw'); cx += 24;
+        addBaseCabinet(cx, 0, 24, 24, '+Z', 'single', pal, '24" DW'); cx += 24;
+        addBaseCabinet(cx, 0, 30, 24, '+Z', '2doors', pal, '30" Sink');
+        const scx = cx + 15;
+        cx += 30;
+        addBaseCabinet(cx, 0, 18, 24, '+Z', 'single', pal, '18" PO'); cx += 18;
+        cx += 0.5;
+        addBox(cx, 0, 0, 18, 4.5, 21, pal.trim, 1, pal.stroke);
+        addBox(cx, 4.5, 0, 18, 90, 24, pal.trim, 1, pal.stroke);
+        addShakerFace(cx, 4.5, 24, 18, 50, '+Z', pal, 'horiz');
+        addShakerFace(cx, 54.5, 24, 18, 40, '+Z', pal, 'vertL');
+        miniRects.push({ x: cx, z: 0, w: 18, d: 24, type: 'tall', label: '18" Pantry' });
+
+        addBox(ROOM.SINK_X0 + 4.75, 34.5, 0, 96.5, 1.4, 25.4, counterCol, 1, counterStroke);
+        addQuad([[scx - 14.4, 36.1, 21.5], [scx + 14.4, 36.1, 21.5], [scx + 14.4, 36.1, 4.5], [scx - 14.4, 36.1, 4.5]], [0, 1, 0], steelDark, 2, 'rgba(40,40,45,0.6)');
+        addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, steel, 2);
+        addBox(scx - 0.7, 48.5, 2.5, 1.4, 1.4, 7.2, steel, 2);
+        addWallCabinet(ROOM.SINK_X0 + 4.75, 54.5, 0, 36, 40, 14.75, '+Z', 2, pal);
+      } else {
+        addBox(0, 0, 0, 24, 34.5, 24, pal.trim, 1, pal.stroke);
+        addBaseCabinet(0, 24, 30, 24, '+X', '3drawers', pal, '30" Pen');
+        addBaseCabinet(0, 54, 30, 24, '+X', '2doors', pal, '30" Pen');
+        addShakerFace(0, 0, 84, 24, 34.5, '+Z', pal, null);
+        addQuad([[0, 0, 24], [0, 0, 84], [0, 34.5, 84], [0, 34.5, 24]], [-1, 0, 0], pal.main, 1, pal.stroke);
+        addBox(-13, 34.5, 0, 38.5, 1.5, 85.5, counterCol, 1, counterStroke);
+        miniRects.push({ x: -13, z: 0, w: 38.5, d: 85.5, type: 'counter', label: 'Peninsula' });
+        addStool(-14, 34);
+        addStool(-14, 54);
+        addStool(-14, 74);
+
+        addBaseCabinet(24, 0, 24, 24, '+Z', 'single', pal, '24" DW');
+        addBaseCabinet(48, 0, 30, 24, '+Z', '2doors', pal, '30" Sink');
+        addBaseCabinet(78, 0, 21, 24, '+Z', '3drawers', pal, '21" Drw');
+        addBox(99, 0, 0, 24.375, 34.5, 24, pal.trim, 1, pal.stroke);
+        addBox(25.5, 34.5, 0, ROOM.W - 25.5, 1.5, 25.5, counterCol, 1, counterStroke);
+        const scx = 63;
+        addQuad([[scx - 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 4.5], [scx - 14.4, 36.15, 4.5]], [0, 1, 0], steelDark, 2, 'rgba(40,40,45,0.6)');
+        addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, steel, 2);
+        addBox(scx - 0.7, 48.6, 2.5, 1.4, 1.4, 7.2, steel, 2);
+
+        for (let i = 0; i < 3; i++) {
+          const sy = 50 + i * 13;
+          addBox(3, sy, 0, 41, 2.0, 10.5, oakLight, 1, 'rgba(130,104,70,0.45)');
+          addBox(8 + i * 2, sy + 2.0, 2.2, 6, 3.2, 6, [218, 214, 205], 2, 'rgba(130,126,118,0.4)');
+          addBox(19, sy + 2.0, 2.5, 5.2, 4.2, 5.2, [196, 192, 184], 2, 'rgba(120,116,110,0.4)');
+          addBox(30, sy + 2.0, 2.5, 4.5, 4.8, 4.5, [152, 148, 138], 2, 'rgba(90,86,80,0.4)');
+        }
+
+        addBaseCabinet(ROOM.W - 24, 24, 31.5, 24, '-X', '1drawer1door', pal, '30" Coffee');
+        addBox(ROOM.W - 25.5, 34.5, 25.5, 25.5, 1.5, 30.5, counterCol, 1, counterStroke);
+        addBox(ROOM.W - 14, 36.0, 35, 10, 7, 11, [242, 238, 226], 2, 'rgba(150,145,135,0.4)');
+        addBox(ROOM.W - 13, 36.0, 48, 8, 6.5, 6, steel, 2, 'rgba(90,95,100,0.45)');
+
+        const gX = 96.5, gW = 26.875, gD = 22.0, gY0 = 36.0, gH = 54.0;
+        const woodIn = [198, 166, 124];
+        if (state.garageOpen) {
+          addBox(gX, gY0, 0, 1.6, gH, gD, pal.main, 1, pal.stroke);
+          addBox(ROOM.W - 1.6, gY0, 0, 1.6, gH, gD, pal.main, 1, pal.stroke);
+          addBox(gX, gY0 + gH - 2, 0, gW, 2, gD, pal.main, 1, pal.stroke);
+          addBox(gX - 0.8, gY0 + gH, 0, gW + 0.8, 4.5, gD + 0.8, pal.trim, 1, pal.stroke);
+          addQuad([[gX + 1.6, gY0, 1.2], [ROOM.W - 1.6, gY0, 1.2], [ROOM.W - 1.6, gY0 + gH - 2, 1.2], [gX + 1.6, gY0 + gH - 2, 1.2]], [0, 0, 1], woodIn, 1);
+          addBox(gX + 1.6, gY0 + 17, 1.5, gW - 3.2, 1.2, gD - 3, woodIn, 2, 'rgba(120,90,56,0.4)');
+          addBox(gX + 1.6, gY0 + 30, 1.5, gW - 3.2, 1.2, gD - 3, woodIn, 2, 'rgba(120,90,56,0.4)');
+          addBox(gX + 1.6, gY0 + 42, 1.5, gW - 3.2, 1.2, gD - 3, woodIn, 2, 'rgba(120,90,56,0.4)');
+          addBox(gX + 4, gY0, 5, 7.5, 11, 8, [42, 42, 46], 2);
+          addBox(gX + 15, gY0, 6, 8, 12.5, 9, [58, 60, 65], 2);
+          addBox(gX - 0.6, gY0 + 0.5, gD - 1, 1.2, gH - 2.5, 9.5, pal.main, 2, pal.stroke);
+        } else {
+          addBox(gX, gY0, 0, gW, gH, gD, pal.trim, 1, pal.stroke);
+          addShakerFace(gX, gY0, gD, gW / 2, gH, '+Z', pal, 'vertR');
+          addShakerFace(gX + gW / 2, gY0, gD, gW / 2, gH, '+Z', pal, 'vertL');
+          addBox(gX - 0.8, gY0 + gH, 0, gW + 0.8, 4.5, gD + 0.8, pal.trim, 1, pal.stroke);
+        }
+
+        addWallCabinet(ROOM.W - 15, 54.0, 25.5, 30.0, 36.0, 15.0, '-X', 2, pal);
+        addBox(ROOM.W - 15.8, 90.0, 25.5, 15.8, 4.5, 30.8, pal.trim, 1, pal.stroke);
+
+        const dtCol = [142, 102, 68];
+        addBox(-72, 29, 44, 36, 1.5, 64, dtCol, 1, 'rgba(85,58,36,0.45)');
+        addBox(-70, 0, 46, 2.5, 29, 2.5, dtCol, 1);
+        addBox(-38.5, 0, 46, 2.5, 29, 2.5, dtCol, 1);
+        addBox(-70, 0, 105.5, 2.5, 29, 2.5, dtCol, 1);
+        addBox(-38.5, 0, 105.5, 2.5, 29, 2.5, dtCol, 1);
+      }
+
+      // Stove & Fridge Wall
+      const activeStoveMode = (state.layout === 'ikea') ? 'orig1836' : state.stoveMode;
+      const wallZ = ROOM.D;
+      const baseZ = wallZ - 24;
+      const upperZ = wallZ - 14.75;
+
+      let fridgeW = 37.375, leftBaseW = 18, rightBaseW = 36, rangeW = 30.125;
+      if (activeStoveMode === 'ikea24') {
+        leftBaseW = 24; rightBaseW = 24; fridgeW = 39.25;
+      } else if (activeStoveMode === 'custom27') {
+        leftBaseW = 27; rightBaseW = 27; fridgeW = 37.375;
+      }
+
+      const fPad = (state.layout === 'concept') ? 1.4 : 0.6;
+      addBox(0, 0, wallZ - 28, fPad, 94.5, 28, pal.main, 1, pal.stroke);
+      addBox(fridgeW - fPad, 0, wallZ - 28, fPad, 94.5, 28, pal.main, 1, pal.stroke);
+      const fx = fPad + 0.4, fw = fridgeW - fPad * 2 - 0.8;
+      addBox(fx, 0, wallZ - 29, fw, 70, 29, steel, 1, 'rgba(90,96,104,0.5)');
+      const fzFace = wallZ - 29.2;
+      addQuad([[fx + fw/2 + 0.3, 24, fzFace], [fx + fw/2 - 0.3, 24, fzFace], [fx + fw/2 - 0.3, 69.5, fzFace], [fx + fw/2 + 0.3, 69.5, fzFace]], [0,0,-1], steelDark, 2);
+      addQuad([[fx + fw, 23.5, fzFace], [fx, 23.5, fzFace], [fx, 24.3, fzFace], [fx + fw, 24.3, fzFace]], [0,0,-1], steelDark, 2);
+      addQuad([[fx + fw/2 - 2.2, 38, fzFace - 0.8], [fx + fw/2 - 3.0, 38, fzFace - 0.8], [fx + fw/2 - 3.0, 56, fzFace - 0.8], [fx + fw/2 - 2.2, 56, fzFace - 0.8]], [0,0,-1], [220,224,230], 2, 'rgba(70,75,80,0.5)');
+      addQuad([[fx + fw/2 + 3.0, 38, fzFace - 0.8], [fx + fw/2 + 2.2, 38, fzFace - 0.8], [fx + fw/2 + 2.2, 56, fzFace - 0.8], [fx + fw/2 + 3.0, 56, fzFace - 0.8]], [0,0,-1], [220,224,230], 2, 'rgba(70,75,80,0.5)');
+      miniRects.push({ x: 0, z: wallZ - 28, w: fridgeW, d: 28, type: 'appliance', label: 'Fridge' });
+      addWallCabinet(fPad, 74.5, wallZ - 24, fridgeW - fPad * 2, 20, 24, '-Z', 2, pal);
+
+      let sx = fridgeW;
+      const rightFront = (activeStoveMode === 'orig1836') ? '2drawers' : '3drawers';
+      addBaseCabinet(sx, baseZ, rightBaseW, 24, '-Z', rightFront, pal, rightBaseW + '" Drw');
+      addBox(sx, 34.5, wallZ - 25.5, rightBaseW, 1.5, 25.5, counterCol, 1, counterStroke);
+      addWallCabinet(sx, 54.5, upperZ, rightBaseW, 40, 14.75, '-Z', rightBaseW >= 24 ? 2 : 1, pal);
+      sx += rightBaseW + 0.5;
+
+      addBox(sx, 0, wallZ - 26.5, rangeW, 35.8, 26.5, steel, 1, 'rgba(80,86,92,0.55)');
+      addQuad([[sx + rangeW - 3.5, 11, wallZ - 26.8], [sx + 3.5, 11, wallZ - 26.8], [sx + 3.5, 26, wallZ - 26.8], [sx + rangeW - 3.5, 26, wallZ - 26.8]], [0,0,-1], [28,32,38], 2);
+      addQuad([[sx + rangeW - 4, 28, wallZ - 27.4], [sx + 4, 28, wallZ - 27.4], [sx + 4, 29, wallZ - 27.4], [sx + rangeW - 4, 29, wallZ - 27.4]], [0,0,-1], [220,225,230], 2);
+      addQuad([[sx + 1, 36.0, wallZ - 2.5], [sx + rangeW - 1, 36.0, wallZ - 2.5], [sx + rangeW - 1, 36.0, wallZ - 25.5], [sx + 1, 36.0, wallZ - 25.5]], [0,1,0], [38,40,44], 2);
+      miniRects.push({ x: sx, z: wallZ - 26, w: rangeW, d: 26, type: 'appliance', label: '30" Range' });
+      addBox(sx, 56.5, wallZ - 16, rangeW, 17, 16, steel, 1, 'rgba(80,86,92,0.5)');
+      addQuad([[sx + rangeW - 7, 58.5, wallZ - 16.3], [sx + 2.5, 58.5, wallZ - 16.3], [sx + 2.5, 71.5, wallZ - 16.3], [sx + rangeW - 7, 71.5, wallZ - 16.3]], [0,0,-1], [30,34,40], 2);
+      addWallCabinet(sx, 74.5, upperZ, rangeW, 20, 14.75, '-Z', 2, pal);
+      sx += rangeW + 0.5;
+
+      const leftFront = (activeStoveMode === 'orig1836') ? '1drawer1door' : '3drawers';
+      addBaseCabinet(sx, baseZ, leftBaseW, 24, '-Z', leftFront, pal, leftBaseW + '" ' + (activeStoveMode === 'orig1836' ? 'Cab' : 'Drw'));
+      addBox(sx, 34.5, wallZ - 25.5, leftBaseW, 1.5, 25.5, counterCol, 1, counterStroke);
+      addWallCabinet(sx, 54.5, upperZ, leftBaseW, 40, 14.75, '-Z', leftBaseW >= 24 ? 2 : 1, pal);
+
+      drawMiniMap();
+    }
+
+    const NEAR = 2.0;
+
+    function clipPolyNear(pts) {
+      const out = [];
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % n];
+        const aIn = a[2] >= NEAR;
+        const bIn = b[2] >= NEAR;
+        if (aIn && bIn) {
+          out.push(b);
+        } else if (aIn && !bIn) {
+          const t = (NEAR - a[2]) / (b[2] - a[2]);
+          out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), NEAR]);
+        } else if (!aIn && bIn) {
+          const t = (NEAR - a[2]) / (b[2] - a[2]);
+          out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), NEAR]);
+          out.push(b);
+        }
+      }
+      return out;
+    }
+
+    function render3D() {
+      const w = canvas.width, h = canvas.height;
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#dde7f0');
+      grad.addColorStop(1, '#eef0ec');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
+      const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
+      const fx = sinY * cosP, fy = sinP, fz = -cosY * cosP;
+      const rx = cosY, ry = 0, rz = sinY;
+      const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+
+      const camX = state.pos[0], camY = state.pos[1], camZ = state.pos[2];
+      const focal = (h * 0.5) / Math.tan((state.fov * Math.PI / 180) * 0.5);
+      const halfW = w * 0.5, halfH = h * 0.5;
+
+      const drawList = [];
+
+      for (let i = 0; i < faces.length; i++) {
+        const f = faces[i];
+        if (!f.ds) {
+          const vx = camX - f.c[0], vy = camY - f.c[1], vz = camZ - f.c[2];
+          if (vx * f.n[0] + vy * f.n[1] + vz * f.n[2] <= 0) continue;
+        }
+
+        const camPts = [];
+        let anyInFront = false, minZ = 1e9;
+        for (let k = 0; k < 4; k++) {
+          const dx = f.v[k][0] - camX, dy = f.v[k][1] - camY, dz = f.v[k][2] - camZ;
+          const cx = dx * rx + dy * ry + dz * rz;
+          const cy = dx * ux + dy * uy + dz * uz;
+          const cz = dx * fx + dy * fy + dz * fz;
+          camPts.push([cx, cy, cz]);
+          if (cz >= NEAR) anyInFront = true;
+          if (cz < minZ) minZ = cz;
+        }
+        if (!anyInFront) continue;
+
+        const clipped = (minZ < NEAR) ? clipPolyNear(camPts) : camPts;
+        if (clipped.length < 3) continue;
+
+        const proj = [];
+        let depthSum = 0;
+        for (let k = 0; k < clipped.length; k++) {
+          const p = clipped[k];
+          const s = focal / p[2];
+          proj.push([halfW + p[0] * s, halfH - p[1] * s]);
+          depthSum += p[2];
+        }
+
+        drawList.push({
+          proj,
+          fill: f.fill,
+          stroke: f.stroke,
+          layer: f.layer,
+          depth: depthSum / clipped.length
+        });
+      }
+
+      drawList.sort((a, b) => (a.layer !== b.layer ? a.layer - b.layer : b.depth - a.depth));
+
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1, (window.devicePixelRatio || 1) * 0.75);
+
+      for (let i = 0; i < drawList.length; i++) {
+        const item = drawList[i];
+        const pts = item.proj;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+        ctx.closePath();
+        ctx.fillStyle = item.fill;
+        ctx.fill();
+        if (item.stroke) {
+          ctx.strokeStyle = item.stroke;
+          ctx.stroke();
+        }
+      }
+    }
+
+    const miniCanvas = document.getElementById('miniMap');
+    const mctx = miniCanvas.getContext('2d');
+    const MM = { ox: 46, oy: 18, scale: 1.0 };
+
+    function drawMiniMap() {
+      const w = miniCanvas.width, h = miniCanvas.height;
+      mctx.fillStyle = '#f7f7f5';
+      mctx.fillRect(0, 0, w, h);
+
+      mctx.fillStyle = '#ede7dc';
+      mctx.fillRect(MM.ox, MM.oy, ROOM.W * MM.scale, ROOM.D * MM.scale);
+
+      for (const r of miniRects) {
+        if (r.type === 'counter') mctx.fillStyle = 'rgba(200,205,198,0.65)';
+        else if (r.type === 'appliance') mctx.fillStyle = '#9aa5b1';
+        else if (r.type === 'tall') mctx.fillStyle = '#6b7d67';
+        else mctx.fillStyle = '#8ea088';
+
+        mctx.fillRect(MM.ox + r.x * MM.scale, MM.oy + r.z * MM.scale, r.w * MM.scale, r.d * MM.scale);
+        mctx.strokeStyle = '#444';
+        mctx.lineWidth = 0.7;
+        mctx.strokeRect(MM.ox + r.x * MM.scale, MM.oy + r.z * MM.scale, r.w * MM.scale, r.d * MM.scale);
+      }
+
+      mctx.strokeStyle = '#222';
+      mctx.lineWidth = 2.5;
+      mctx.beginPath();
+      mctx.moveTo(MM.ox + ROOM.SINK_X0, MM.oy);
+      mctx.lineTo(MM.ox + ROOM.W, MM.oy);
+      mctx.lineTo(MM.ox + ROOM.W, MM.oy + ROOM.D);
+      mctx.lineTo(MM.ox, MM.oy + ROOM.D);
+      mctx.stroke();
+
+      mctx.strokeStyle = '#0284c7';
+      mctx.lineWidth = 3.5;
+      mctx.beginPath();
+      mctx.moveTo(MM.ox + ROOM.WIN_X0, MM.oy);
+      mctx.lineTo(MM.ox + ROOM.WIN_X0 + ROOM.WIN_W, MM.oy);
+      mctx.stroke();
+
+      mctx.strokeStyle = '#d97706';
+      mctx.lineWidth = 3.5;
+      mctx.beginPath();
+      mctx.moveTo(MM.ox + ROOM.W, MM.oy + ROOM.DOOR_Z0);
+      mctx.lineTo(MM.ox + ROOM.W, MM.oy + ROOM.DOOR_Z0 + ROOM.DOOR_W);
+      mctx.stroke();
+
+      const cx = MM.ox + state.pos[0] * MM.scale;
+      const cz = MM.oy + state.pos[2] * MM.scale;
+      const coneLen = 28, spread = 0.52;
+      mctx.fillStyle = 'rgba(59, 130, 246, 0.28)';
+      mctx.beginPath();
+      mctx.moveTo(cx, cz);
+      mctx.lineTo(cx + Math.sin(state.yaw - spread) * coneLen, cz - Math.cos(state.yaw - spread) * coneLen);
+      mctx.lineTo(cx + Math.sin(state.yaw + spread) * coneLen, cz - Math.cos(state.yaw + spread) * coneLen);
+      mctx.closePath();
+      mctx.fill();
+
+      mctx.fillStyle = '#2563eb';
+      mctx.beginPath();
+      mctx.arc(cx, cz, 4.5, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.strokeStyle = '#ffffff';
+      mctx.lineWidth = 1.5;
+      mctx.stroke();
+
+      mctx.fillStyle = '#444';
+      mctx.font = '10px sans-serif';
+      mctx.fillText('121¼" Sink', MM.ox + 34, MM.oy - 5);
+      mctx.fillText('123⅜" Stove/Fridge', MM.ox + 20, MM.oy + ROOM.D + 13);
+
+      document.getElementById('posReadout').textContent =
+        `${Math.round(state.pos[0])}", ${Math.round(state.pos[2])}"`;
+    }
+
+    miniCanvas.addEventListener('click', (e) => {
+      const rect = miniCanvas.getBoundingClientRect();
+      const scaleX = miniCanvas.width / rect.width;
+      const scaleY = miniCanvas.height / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+      state.pos[0] = Math.max(-55, Math.min(ROOM.W - 14, (mx - MM.ox) / MM.scale));
+      state.pos[1] = 62;
+      state.pos[2] = Math.max(20, Math.min(ROOM.D - 20, (my - MM.oy) / MM.scale));
+      drawMiniMap();
+    });
+
+    let dragging = false, lastX = 0, lastY = 0;
+    const keys = {};
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      state.yaw += dx * 0.0045;
+      state.pitch = Math.max(-1.25, Math.min(1.15, state.pitch - dy * 0.004));
+      drawMiniMap();
+    });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      state.fov = Math.max(34, Math.min(86, state.fov + e.deltaY * 0.03));
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    function updateMovement(dt) {
+      const speed = 75 * dt;
+      const fwdX = Math.sin(state.yaw), fwdZ = -Math.cos(state.yaw);
+      const rightX = Math.cos(state.yaw), rightZ = Math.sin(state.yaw);
+      let mx = 0, mz = 0;
+      if (keys['KeyW'] || keys['ArrowUp'])    { mx += fwdX; mz += fwdZ; }
+      if (keys['KeyS'] || keys['ArrowDown'])  { mx -= fwdX; mz -= fwdZ; }
+      if (keys['KeyD'] || keys['ArrowRight']) { mx += rightX; mz += rightZ; }
+      if (keys['KeyA'] || keys['ArrowLeft'])  { mx -= rightX; mz -= rightZ; }
+
+      if (mx !== 0 || mz !== 0) {
+        const len = Math.hypot(mx, mz) || 1;
+        state.pos[0] = Math.max(-65, Math.min(ROOM.W - 10, state.pos[0] + (mx / len) * speed));
+        state.pos[2] = Math.max(12, Math.min(ROOM.D - 12, state.pos[2] + (mz / len) * speed));
+        drawMiniMap();
+      }
+    }
+
+    function syncButtons() {
+      document.querySelectorAll('.layout-btn').forEach(b => b.classList.toggle('active', b.dataset.layout === state.layout));
+      document.querySelectorAll('.stove-btn').forEach(b => b.classList.toggle('active', b.dataset.stove === state.stoveMode));
+      document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b.dataset.color === state.color));
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === state.camPreset));
+      document.getElementById('stoveSymmetryWrap').style.display = state.layout === 'concept' ? 'block' : 'none';
+    }
+
+    document.querySelectorAll('.layout-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.layout = b.dataset.layout;
+        if (state.layout === 'ikea') state.color = 'white';
+        else if (state.layout === 'concept' && state.color === 'white') state.color = 'sage';
+        syncButtons();
+        buildScene();
+      });
+    });
+    document.querySelectorAll('.stove-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.stoveMode = b.dataset.stove;
+        syncButtons();
+        buildScene();
+      });
+    });
+    document.querySelectorAll('.color-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.color = b.dataset.color;
+        syncButtons();
+        buildScene();
+      });
+    });
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const p = CAM_PRESETS[b.dataset.cam];
+        if (!p) return;
+        state.camPreset = b.dataset.cam;
+        state.pos = [...p.pos];
+        state.yaw = p.yaw;
+        state.pitch = p.pitch;
+        state.fov = p.fov;
+        if (b.dataset.cam === 'bird') {
+          state.showCeiling = false;
+          document.getElementById('ceilingChk').checked = false;
+          buildScene();
+        } else if (!state.showCeiling) {
+          state.showCeiling = true;
+          document.getElementById('ceilingChk').checked = true;
+          buildScene();
+        }
+        syncButtons();
+        drawMiniMap();
+      });
+    });
+
+    document.getElementById('garageOpenChk').addEventListener('change', (e) => {
+      state.garageOpen = e.target.checked;
+      buildScene();
+    });
+    document.getElementById('ceilingChk').addEventListener('change', (e) => {
+      state.showCeiling = e.target.checked;
+      buildScene();
+    });
+
+    const toggleBtn = document.getElementById('togglePanelBtn');
+    const controlsBody = document.getElementById('controlsBody');
+    toggleBtn.addEventListener('click', () => {
+      const hidden = controlsBody.classList.toggle('hidden');
+      toggleBtn.textContent = hidden ? 'Controls' : 'Hide';
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(window.innerWidth * dpr);
+      const h = Math.floor(window.innerHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+    window.addEventListener('resize', resize);
+
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      resize();
+      updateMovement(dt);
+      render3D();
+      requestAnimationFrame(frame);
+    }
+
+    syncButtons();
+    buildScene();
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
