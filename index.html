@@ -350,14 +350,51 @@
       });
     }
 
-    function addBox(x, y, z, w, h, d, rgb, layer = 1, stroke = null) {
+    function addBox(x, y, z, w, h, d, rgb, layer = 1, stroke = null, skipTop = false) {
       const x1 = x + w, y1 = y + h, z1 = z + d;
       addQuad([[x, y, z1], [x1, y, z1], [x1, y1, z1], [x, y1, z1]], [0, 0, 1], rgb, layer, stroke);
       addQuad([[x1, y, z], [x, y, z], [x, y1, z], [x1, y1, z]], [0, 0, -1], rgb, layer, stroke);
       addQuad([[x1, y, z1], [x1, y, z], [x1, y1, z], [x1, y1, z1]], [1, 0, 0], rgb, layer, stroke);
       addQuad([[x, y, z], [x, y, z1], [x, y1, z1], [x, y1, z]], [-1, 0, 0], rgb, layer, stroke);
-      addQuad([[x, y1, z1], [x1, y1, z1], [x1, y1, z], [x, y1, z]], [0, 1, 0], rgb, layer, stroke);
+      if (!skipTop) {
+        addQuad([[x, y1, z1], [x1, y1, z1], [x1, y1, z], [x, y1, z]], [0, 1, 0], rgb, layer, stroke);
+      }
       addQuad([[x, y, z], [x1, y, z], [x1, y, z1], [x, y, z1]], [0, -1, 0], rgb, layer, stroke);
+    }
+
+    // Exact IKEA PDF countertop thickness: 1 1/8" (1.125"), resting at Y = 34.5" .. 35.625"
+    // Subdivided into ~18" tiles on layer 2.5 so it NEVER clips or vanishes behind base cabinets.
+    const COUNTER_Y0 = 34.5;
+    const COUNTER_THICK = 1.125; // 1 1/8" per IKEA PDF Pages 23-25
+    const COUNTER_TOP = COUNTER_Y0 + COUNTER_THICK; // 35.625"
+
+    function addCountertop(x, z, w, d, rgb, stroke) {
+      const y0 = COUNTER_Y0, y1 = COUNTER_TOP;
+      const nx = Math.max(1, Math.ceil(w / 18));
+      const nz = Math.max(1, Math.ceil(d / 18));
+      const dx = w / nx, dz = d / nz;
+      const layer = 2.5;
+
+      // Top & bottom tiled surfaces (no internal seam strokes on top)
+      for (let ix = 0; ix < nx; ix++) {
+        const tx0 = x + ix * dx, tx1 = tx0 + dx;
+        for (let iz = 0; iz < nz; iz++) {
+          const tz0 = z + iz * dz, tz1 = tz0 + dz;
+          addQuad([[tx0, y1, tz1], [tx1, y1, tz1], [tx1, y1, tz0], [tx0, y1, tz0]], [0, 1, 0], rgb, layer, null);
+          addQuad([[tx0, y0, tz0], [tx1, y0, tz0], [tx1, y0, tz1], [tx0, y0, tz1]], [0, -1, 0], rgb, layer, null);
+        }
+      }
+      // Crisp perimeter edges (1 1/8" thick slab profile)
+      for (let ix = 0; ix < nx; ix++) {
+        const tx0 = x + ix * dx, tx1 = tx0 + dx;
+        addQuad([[tx0, y0, z + d], [tx1, y0, z + d], [tx1, y1, z + d], [tx0, y1, z + d]], [0, 0, 1], rgb, layer, stroke);
+        addQuad([[tx1, y0, z], [tx0, y0, z], [tx0, y1, z], [tx1, y1, z]], [0, 0, -1], rgb, layer, stroke);
+      }
+      for (let iz = 0; iz < nz; iz++) {
+        const tz0 = z + iz * dz, tz1 = tz0 + dz;
+        addQuad([[x + w, y0, tz1], [x + w, y0, tz0], [x + w, y1, tz0], [x + w, y1, tz1]], [1, 0, 0], rgb, layer, stroke);
+        addQuad([[x, y0, tz0], [x, y0, tz1], [x, y1, tz1], [x, y1, tz0]], [-1, 0, 0], rgb, layer, stroke);
+      }
     }
 
     function addShakerFace(x, y, z, w, h, facing, pal, handleType) {
@@ -453,8 +490,8 @@
       const kickH = 4.5, boxH = 30.0;
       if (facing === '+Z' || facing === '-Z') {
         const fz = facing === '+Z' ? z + d : z;
-        addBox(x, 0, facing === '+Z' ? z : z + 3, w, kickH, d - 3, pal.trim, 1, pal.stroke);
-        addBox(x, kickH, z, w, boxH, d, pal.trim, 1, pal.stroke);
+        addBox(x, 0, facing === '+Z' ? z : z + 3, w, kickH, d - 3, pal.trim, 1, pal.stroke, true);
+        addBox(x, kickH, z, w, boxH, d, pal.trim, 1, pal.stroke, true);
         if (frontMode === '2drawers') {
           addShakerFace(x, kickH, fz, w, 15, facing, pal, 'horiz');
           addShakerFace(x, kickH + 15, fz, w, 15, facing, pal, 'horiz');
@@ -478,18 +515,23 @@
         }
       } else {
         const fx = facing === '+X' ? x + d : x;
-        addBox(facing === '+X' ? x : x + 3, 0, z, d - 3, kickH, w, pal.trim, 1, pal.stroke);
-        addBox(x, kickH, z, d, boxH, w, pal.trim, 1, pal.stroke);
+        addBox(facing === '+X' ? x : x + 3, 0, z, d - 3, kickH, w, pal.trim, 1, pal.stroke, true);
+        addBox(x, kickH, z, d, boxH, w, pal.trim, 1, pal.stroke, true);
         if (frontMode === '1drawer1door') {
           addShakerFace(fx, kickH, z, w, 20, facing, pal, 'vertL');
           addShakerFace(fx, kickH + 20, z, w, 10, facing, pal, 'horiz');
         } else if (frontMode === '2doors') {
           addShakerFace(fx, kickH, z, w / 2, 30, facing, pal, 'vertR');
           addShakerFace(fx, kickH, z + w / 2, w / 2, 30, facing, pal, 'vertL');
+        } else if (frontMode === '2drawers') {
+          addShakerFace(fx, kickH, z, w, 15, facing, pal, 'horiz');
+          addShakerFace(fx, kickH + 15, z, w, 15, facing, pal, 'horiz');
         } else if (frontMode === '3drawers') {
           addShakerFace(fx, kickH, z, w, 12, facing, pal, 'horiz');
           addShakerFace(fx, kickH + 12, z, w, 12, facing, pal, 'horiz');
           addShakerFace(fx, kickH + 24, z, w, 6, facing, pal, 'horiz');
+        } else if (frontMode === 'single') {
+          addShakerFace(fx, kickH, z, w, 30, facing, pal, 'horiz');
         }
         miniRects.push({ x, z, w: d, d: w, type: 'base', label });
         if (label) {
@@ -616,10 +658,10 @@
         // Right-to-left along Sink/Window wall (Z=0):
         // #4: 38"x38" L-Corner Base Carousel (X = 85.375..123.375, Z = 0..38)
         const cX = ROOM.W - 38; // 85.375
-        addBox(cX, 0, 0, 38, 4.5, 21, pal.trim, 1, pal.stroke);
-        addBox(cX, 4.5, 0, 38, 30, 24, pal.trim, 1, pal.stroke);
-        addBox(ROOM.W - 21, 0, 21, 21, 4.5, 17, pal.trim, 1, pal.stroke);
-        addBox(ROOM.W - 24, 4.5, 24, 24, 30, 14, pal.trim, 1, pal.stroke);
+        addBox(cX, 0, 0, 38, 4.5, 21, pal.trim, 1, pal.stroke, true);
+        addBox(cX, 4.5, 0, 38, 30, 24, pal.trim, 1, pal.stroke, true);
+        addBox(ROOM.W - 21, 0, 21, 21, 4.5, 17, pal.trim, 1, pal.stroke, true);
+        addBox(ROOM.W - 24, 4.5, 24, 24, 30, 14, pal.trim, 1, pal.stroke, true);
         addShakerFace(cX, 4.5, 24, 14, 30, '+Z', pal, 'vertL');
         addShakerFace(ROOM.W - 24, 4.5, 24, 14, 30, '-X', pal, 'vertR');
         miniRects.push({ x: cX, z: 0, w: 38, d: 24, type: 'base', label: '38" Crnr' });
@@ -628,7 +670,7 @@
 
         // #5: 15" Pull-Out Base on Right Wall (Z = 38..53) + 1.5" filler to 54.5"
         addBaseCabinet(ROOM.W - 24, 38, 15, 24, '-X', 'single', pal, '15" PO');
-        addBox(ROOM.W - 24, 4.5, 53, 24, 30, 1.5, pal.trim, 1, pal.stroke);
+        addBox(ROOM.W - 24, 4.5, 53, 24, 30, 1.5, pal.trim, 1, pal.stroke, true);
 
         // #3: 30" Sink Base (X = 55.375..85.375)
         const sinkX = cX - 30; // 55.375
@@ -641,18 +683,18 @@
 
         // #1: 2" Freestanding filler (X = 29.375..31.375)
         const penX = dwX - 2 - 24; // 5.375 (24" deep peninsula base run!)
-        addBox(dwX - 2, 4.5, 0, 2, 30, 24, pal.trim, 1, pal.stroke);
+        addBox(dwX - 2, 4.5, 0, 2, 30, 24, pal.trim, 1, pal.stroke, true);
 
         // Peninsula: #14 (24" base facing dining -X, Z=0..24), #12 (18" drw Z=26..44), #11 (30" drw Z=44..74)
         addBaseCabinet(penX, 0, 24, 24, '-X', '1drawer1door', pal, '24" Back');
-        addBox(penX, 4.5, 24, 24, 30, 2, pal.trim, 1, pal.stroke);
+        addBox(penX, 4.5, 24, 24, 30, 2, pal.trim, 1, pal.stroke, true);
         addBaseCabinet(penX, 26, 18, 24, '+X', '2drawers', pal, '18" Pen');
         addBaseCabinet(penX, 44, 30, 24, '+X', '2drawers', pal, '30" Pen');
         // Peninsula end panel & dining back panel
         addShakerFace(penX, 0, 74, 24, 34.5, '+Z', pal, null);
         addQuad([[penX, 0, 24], [penX, 0, 74], [penX, 34.5, 74], [penX, 34.5, 24]], [-1, 0, 0], pal.main, 1, pal.stroke);
-        // Peninsula Countertop w/ 14" dining overhang (Z = 0..75.5)
-        addBox(penX - 14, 34.5, 0, 39.5, 1.5, 75.5, counterCol, 1, counterStroke);
+        // Peninsula Countertop w/ 14" dining overhang (Z = 0..75.5, exact 1 1/8" thick)
+        addCountertop(penX - 14, 0, 39.5, 75.5, counterCol, counterStroke);
         miniRects.push({ x: penX - 14, z: 0, w: 39.5, d: 75.5, type: 'counter', label: 'Peninsula' });
         addLabel3D(penX + 5, 38.5, 56, '75½" Peninsula (14" overhang)', null);
         // 3 Counter-height bar stools (GLENN 26" white/chrome)
@@ -660,13 +702,13 @@
         addStool(penX - 15, 45, true);
         addStool(penX - 15, 64, true);
 
-        // Sink wall + Right return countertops
-        addBox(penX + 25.5, 34.5, 0, ROOM.W - (penX + 25.5), 1.5, 25.5, counterCol, 1, counterStroke);
-        addBox(ROOM.W - 25.5, 34.5, 25.5, 25.5, 1.5, 29.5, counterCol, 1, counterStroke);
-        // Sink (VRESJÖN steel) & Faucet (SALLSJÖN matte black)
-        addQuad([[scx - 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 4.5], [scx - 14.4, 36.15, 4.5]], [0, 1, 0], steelDark, 2, 'rgba(40,40,45,0.6)');
-        addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, blackFrame, 2);
-        addBox(scx - 0.7, 48.6, 2.5, 1.4, 1.4, 7.2, blackFrame, 2);
+        // Sink wall + Right return countertops (exact 1 1/8" thick)
+        addCountertop(penX + 25.5, 0, ROOM.W - (penX + 25.5), 25.5, counterCol, counterStroke);
+        addCountertop(ROOM.W - 25.5, 25.5, 25.5, 29.5, counterCol, counterStroke);
+        // Sink (VRESJÖN steel) & Faucet (SALLSJÖN matte black) on layer 3
+        addQuad([[scx - 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 4.5], [scx - 14.4, COUNTER_TOP + 0.15, 4.5]], [0, 1, 0], steelDark, 3, 'rgba(40,40,45,0.6)');
+        addBox(scx - 0.7, COUNTER_TOP, 2.5, 1.4, 13.5, 1.4, blackFrame, 3);
+        addBox(scx - 0.7, COUNTER_TOP + 12.6, 2.5, 1.4, 1.4, 7.2, blackFrame, 3);
 
         // #15: 3 Open Floating Shelves (25 1/4" wide, left of window)
         for (let i = 0; i < 3; i++) {
@@ -715,19 +757,19 @@
         miniRects.push({ x: cx, z: 0, w: 18, d: 24, type: 'tall', label: '18" Pantry' });
         addLabel3D(cx + 9, 50, 26, '18" Pantry (90"H)', [0, 0, 1]);
 
-        addBox(ROOM.SINK_X0 + 4.75, 34.5, 0, 96.5, 1.4, 25.4, counterCol, 1, counterStroke);
-        addQuad([[scx - 14.4, 36.1, 21.5], [scx + 14.4, 36.1, 21.5], [scx + 14.4, 36.1, 4.5], [scx - 14.4, 36.1, 4.5]], [0, 1, 0], steelDark, 2, 'rgba(40,40,45,0.6)');
-        addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, steel, 2);
-        addBox(scx - 0.7, 48.5, 2.5, 1.4, 1.4, 7.2, steel, 2);
+        addCountertop(ROOM.SINK_X0 + 4.75, 0, 96.5, 25.375, counterCol, counterStroke);
+        addQuad([[scx - 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 4.5], [scx - 14.4, COUNTER_TOP + 0.15, 4.5]], [0, 1, 0], steelDark, 3, 'rgba(40,40,45,0.6)');
+        addBox(scx - 0.7, COUNTER_TOP, 2.5, 1.4, 13.5, 1.4, steel, 3);
+        addBox(scx - 0.7, COUNTER_TOP + 12.6, 2.5, 1.4, 1.4, 7.2, steel, 3);
         addWallCabinet(ROOM.SINK_X0 + 4.75, 54.5, 0, 36, 40, 14.75, '+Z', 2, pal);
         addLabel3D(ROOM.SINK_X0 + 4.75 + 18, 74, 16.5, '36" Upper', [0, 0, 1]);
       } else {
-        addBox(0, 0, 0, 24, 34.5, 24, pal.trim, 1, pal.stroke);
+        addBox(0, 0, 0, 24, 34.5, 24, pal.trim, 1, pal.stroke, true);
         addBaseCabinet(0, 24, 30, 24, '+X', '3drawers', pal, '30" Pen');
         addBaseCabinet(0, 54, 30, 24, '+X', '2doors', pal, '30" Pen');
         addShakerFace(0, 0, 84, 24, 34.5, '+Z', pal, null);
         addQuad([[0, 0, 24], [0, 0, 84], [0, 34.5, 84], [0, 34.5, 24]], [-1, 0, 0], pal.main, 1, pal.stroke);
-        addBox(-13, 34.5, 0, 38.5, 1.5, 85.5, counterCol, 1, counterStroke);
+        addCountertop(-13, 0, 38.5, 85.5, counterCol, counterStroke);
         miniRects.push({ x: -13, z: 0, w: 38.5, d: 85.5, type: 'counter', label: 'Peninsula' });
         addLabel3D(6, 38.5, 62, '85½" Peninsula (13" overhang)', null);
         addStool(-14, 34);
@@ -737,12 +779,12 @@
         addBaseCabinet(24, 0, 24, 24, '+Z', 'single', pal, '24" DW');
         addBaseCabinet(48, 0, 30, 24, '+Z', '2doors', pal, '30" Sink');
         addBaseCabinet(78, 0, 21, 24, '+Z', '3drawers', pal, '21" Drw');
-        addBox(99, 0, 0, 24.375, 34.5, 24, pal.trim, 1, pal.stroke);
-        addBox(25.5, 34.5, 0, ROOM.W - 25.5, 1.5, 25.5, counterCol, 1, counterStroke);
+        addBox(99, 0, 0, 24.375, 34.5, 24, pal.trim, 1, pal.stroke, true);
+        addCountertop(25.5, 0, ROOM.W - 25.5, 25.5, counterCol, counterStroke);
         const scx = 63;
-        addQuad([[scx - 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 4.5], [scx - 14.4, 36.15, 4.5]], [0, 1, 0], steelDark, 2, 'rgba(40,40,45,0.6)');
-        addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, steel, 2);
-        addBox(scx - 0.7, 48.6, 2.5, 1.4, 1.4, 7.2, steel, 2);
+        addQuad([[scx - 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 4.5], [scx - 14.4, COUNTER_TOP + 0.15, 4.5]], [0, 1, 0], steelDark, 3, 'rgba(40,40,45,0.6)');
+        addBox(scx - 0.7, COUNTER_TOP, 2.5, 1.4, 13.5, 1.4, steel, 3);
+        addBox(scx - 0.7, COUNTER_TOP + 12.6, 2.5, 1.4, 1.4, 7.2, steel, 3);
 
         for (let i = 0; i < 3; i++) {
           const sy = 50 + i * 13;
@@ -754,9 +796,9 @@
         addLabel3D(23.5, 83, 8, '41" Oak Shelves (×3)', [0, 0, 1]);
 
         addBaseCabinet(ROOM.W - 24, 24, 31.5, 24, '-X', '1drawer1door', pal, '30" Coffee');
-        addBox(ROOM.W - 25.5, 34.5, 25.5, 25.5, 1.5, 30.5, counterCol, 1, counterStroke);
-        addBox(ROOM.W - 14, 36.0, 35, 10, 7, 11, [242, 238, 226], 2, 'rgba(150,145,135,0.4)');
-        addBox(ROOM.W - 13, 36.0, 48, 8, 6.5, 6, steel, 2, 'rgba(90,95,100,0.45)');
+        addCountertop(ROOM.W - 25.5, 25.5, 25.5, 30.5, counterCol, counterStroke);
+        addBox(ROOM.W - 14, COUNTER_TOP, 35, 10, 7, 11, [242, 238, 226], 3, 'rgba(150,145,135,0.4)');
+        addBox(ROOM.W - 13, COUNTER_TOP, 48, 8, 6.5, 6, steel, 3, 'rgba(90,95,100,0.45)');
 
         const gX = 96.5, gW = 26.875, gD = 22.0, gY0 = 36.0, gH = 54.0;
         const woodIn = [198, 166, 124];
@@ -822,7 +864,7 @@
       let sx = fridgeW;
       const rightFront = (activeStoveMode === 'orig1836') ? '2drawers' : '3drawers';
       addBaseCabinet(sx, baseZ, rightBaseW, 24, '-Z', rightFront, pal, rightBaseW + '" Drw');
-      addBox(sx, 34.5, wallZ - 25.5, rightBaseW, 1.5, 25.5, counterCol, 1, counterStroke);
+      addCountertop(sx, wallZ - 25.5, rightBaseW, 25.5, counterCol, counterStroke);
       addWallCabinet(sx, 54.5, upperZ, rightBaseW, 40, 14.75, '-Z', rightBaseW >= 24 ? 2 : 1, pal);
       addLabel3D(sx + rightBaseW * 0.5, 74, upperZ - 2, rightBaseW + '" Upper', [0, 0, -1]);
       sx += rightBaseW + 0.5;
@@ -830,7 +872,7 @@
       addBox(sx, 0, wallZ - 26.5, rangeW, 35.8, 26.5, steel, 1, 'rgba(80,86,92,0.55)');
       addQuad([[sx + rangeW - 3.5, 11, wallZ - 26.8], [sx + 3.5, 11, wallZ - 26.8], [sx + 3.5, 26, wallZ - 26.8], [sx + rangeW - 3.5, 26, wallZ - 26.8]], [0,0,-1], [28,32,38], 2);
       addQuad([[sx + rangeW - 4, 28, wallZ - 27.4], [sx + 4, 28, wallZ - 27.4], [sx + 4, 29, wallZ - 27.4], [sx + rangeW - 4, 29, wallZ - 27.4]], [0,0,-1], [220,225,230], 2);
-      addQuad([[sx + 1, 36.0, wallZ - 2.5], [sx + rangeW - 1, 36.0, wallZ - 2.5], [sx + rangeW - 1, 36.0, wallZ - 25.5], [sx + 1, 36.0, wallZ - 25.5]], [0,1,0], [38,40,44], 2);
+      addQuad([[sx + 1, 36.0, wallZ - 2.5], [sx + rangeW - 1, 36.0, wallZ - 2.5], [sx + rangeW - 1, 36.0, wallZ - 25.5], [sx + 1, 36.0, wallZ - 25.5]], [0,1,0], [38,40,44], 3);
       miniRects.push({ x: sx, z: wallZ - 26, w: rangeW, d: 26, type: 'appliance', label: '30" Range' });
       addLabel3D(sx + rangeW * 0.5, 20, wallZ - 29, '30" Range', [0, 0, -1]);
       addBox(sx, 56.5, wallZ - 16, rangeW, 17, 16, steel, 1, 'rgba(80,86,92,0.5)');
@@ -840,7 +882,7 @@
 
       const leftFront = (activeStoveMode === 'orig1836') ? '1drawer1door' : '3drawers';
       addBaseCabinet(sx, baseZ, leftBaseW, 24, '-Z', leftFront, pal, leftBaseW + '" ' + (activeStoveMode === 'orig1836' ? 'Cab' : 'Drw'));
-      addBox(sx, 34.5, wallZ - 25.5, leftBaseW, 1.5, 25.5, counterCol, 1, counterStroke);
+      addCountertop(sx, wallZ - 25.5, leftBaseW, 25.5, counterCol, counterStroke);
       addWallCabinet(sx, 54.5, upperZ, leftBaseW, 40, 14.75, '-Z', leftBaseW >= 24 ? 2 : 1, pal);
       addLabel3D(sx + leftBaseW * 0.5, 74, upperZ - 2, leftBaseW + '" Upper', [0, 0, -1]);
 
