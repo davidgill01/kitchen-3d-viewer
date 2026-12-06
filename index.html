@@ -200,9 +200,10 @@
     <div id="controlsBody">
       <div class="section">
         <div class="label">Layout</div>
-        <div class="grid-2">
-          <button data-layout="concept" class="layout-btn" type="button">New Concept</button>
-          <button data-layout="ikea" class="layout-btn" type="button">Current IKEA PDF</button>
+        <div class="grid-3">
+          <button data-layout="dec5" class="layout-btn" type="button">Dec 5 IKEA</button>
+          <button data-layout="concept" class="layout-btn" type="button">Target Photo</button>
+          <button data-layout="ikea" class="layout-btn" type="button">Orig IKEA</button>
         </div>
       </div>
 
@@ -282,7 +283,7 @@
     };
 
     const state = {
-      layout: 'concept',
+      layout: 'dec5',
       stoveMode: 'ikea24',
       color: 'sage',
       garageOpen: true,
@@ -575,8 +576,8 @@
       addQuad([[ROOM.W, 0, dz1], [ROOM.W, 0, ROOM.D], [ROOM.W, ROOM.H, ROOM.D], [ROOM.W, ROOM.H, dz1]], [-1, 0, 0], wallCol, 0, wallStroke);
       addQuad([[ROOM.W, dh, dz0], [ROOM.W, dh, dz1], [ROOM.W, ROOM.H, dz1], [ROOM.W, ROOM.H, dz0]], [-1, 0, 0], wallCol, 0, wallStroke);
 
-      const dfCol = state.layout === 'concept' ? blackFrame : trimCol;
-      const dfStr = state.layout === 'concept' ? 'rgba(10,10,12,0.8)' : 'rgba(140,140,140,0.5)';
+      const dfCol = (state.layout === 'concept' || state.layout === 'dec5') ? blackFrame : trimCol;
+      const dfStr = (state.layout === 'concept' || state.layout === 'dec5') ? 'rgba(10,10,12,0.8)' : 'rgba(140,140,140,0.5)';
       addQuad([[ROOM.W + 0.5, 0, dz0], [ROOM.W + 0.5, 0, dz1], [ROOM.W + 0.5, dh, dz1], [ROOM.W + 0.5, dh, dz0]], [-1, 0, 0], [218, 232, 236], 0);
       addQuad([[ROOM.W - 0.3, 0, dz0], [ROOM.W - 0.3, 0, dz0 + 2.8], [ROOM.W - 0.3, dh, dz0 + 2.8], [ROOM.W - 0.3, dh, dz0]], [-1, 0, 0], dfCol, 0, dfStr);
       addQuad([[ROOM.W - 0.3, 0, dz1 - 2.8], [ROOM.W - 0.3, 0, dz1], [ROOM.W - 0.3, dh, dz1], [ROOM.W - 0.3, dh, dz1 - 2.8]], [-1, 0, 0], dfCol, 0, dfStr);
@@ -602,7 +603,97 @@
         addQuad([[42, ROOM.H - 0.2, 34], [104, ROOM.H - 0.2, 34], [104, ROOM.H - 0.2, 60], [42, ROOM.H - 0.2, 60]], [0, -1, 0], [255, 255, 255], 0, 'rgba(180,190,200,0.6)');
       }
 
-      if (state.layout === 'ikea') {
+      if (state.layout === 'dec5') {
+        // =====================================================================
+        // DEC 5 IKEA PLANNER VISIT (Exact Pages 23-28: NICKEBO Matte Gray-Green)
+        // =====================================================================
+        // Right-to-left along Sink/Window wall (Z=0):
+        // #4: 38"x38" L-Corner Base Carousel (X = 85.375..123.375, Z = 0..38)
+        const cX = ROOM.W - 38; // 85.375
+        addBox(cX, 0, 0, 38, 4.5, 21, pal.trim, 1, pal.stroke);
+        addBox(cX, 4.5, 0, 38, 30, 24, pal.trim, 1, pal.stroke);
+        addBox(ROOM.W - 21, 0, 21, 21, 4.5, 17, pal.trim, 1, pal.stroke);
+        addBox(ROOM.W - 24, 4.5, 24, 24, 30, 14, pal.trim, 1, pal.stroke);
+        addShakerFace(cX, 4.5, 24, 14, 30, '+Z', pal, 'vertL');
+        addShakerFace(ROOM.W - 24, 4.5, 24, 14, 30, '-X', pal, 'vertR');
+        miniRects.push({ x: cX, z: 0, w: 38, d: 24, type: 'base', label: '38" Crnr' });
+        miniRects.push({ x: ROOM.W - 24, z: 24, w: 24, d: 14, type: 'base', label: '' });
+        addLabel3D(cX + 7, 20, 26, '38" Corner Carousel', [0, 0, 1]);
+
+        // #5: 15" Pull-Out Base on Right Wall (Z = 38..53) + 1.5" filler to 54.5"
+        addBaseCabinet(ROOM.W - 24, 38, 15, 24, '-X', 'single', pal, '15" PO');
+        addBox(ROOM.W - 24, 4.5, 53, 24, 30, 1.5, pal.trim, 1, pal.stroke);
+
+        // #3: 30" Sink Base (X = 55.375..85.375)
+        const sinkX = cX - 30; // 55.375
+        addBaseCabinet(sinkX, 0, 30, 24, '+Z', '2doors', pal, '30" Sink');
+        const scx = sinkX + 15;
+
+        // #2: 24" Integrated Dishwasher (X = 31.375..55.375)
+        const dwX = sinkX - 24; // 31.375
+        addBaseCabinet(dwX, 0, 24, 24, '+Z', 'single', pal, '24" DW');
+
+        // #1: 2" Freestanding filler (X = 29.375..31.375)
+        const penX = dwX - 2 - 24; // 5.375 (24" deep peninsula base run!)
+        addBox(dwX - 2, 4.5, 0, 2, 30, 24, pal.trim, 1, pal.stroke);
+
+        // Peninsula: #14 (24" base facing dining -X, Z=0..24), #12 (18" drw Z=26..44), #11 (30" drw Z=44..74)
+        addBaseCabinet(penX, 0, 24, 24, '-X', '1drawer1door', pal, '24" Back');
+        addBox(penX, 4.5, 24, 24, 30, 2, pal.trim, 1, pal.stroke);
+        addBaseCabinet(penX, 26, 18, 24, '+X', '2drawers', pal, '18" Pen');
+        addBaseCabinet(penX, 44, 30, 24, '+X', '2drawers', pal, '30" Pen');
+        // Peninsula end panel & dining back panel
+        addShakerFace(penX, 0, 74, 24, 34.5, '+Z', pal, null);
+        addQuad([[penX, 0, 24], [penX, 0, 74], [penX, 34.5, 74], [penX, 34.5, 24]], [-1, 0, 0], pal.main, 1, pal.stroke);
+        // Peninsula Countertop w/ 14" dining overhang (Z = 0..75.5)
+        addBox(penX - 14, 34.5, 0, 39.5, 1.5, 75.5, counterCol, 1, counterStroke);
+        miniRects.push({ x: penX - 14, z: 0, w: 39.5, d: 75.5, type: 'counter', label: 'Peninsula' });
+        addLabel3D(penX + 5, 38.5, 56, '75½" Peninsula (14" overhang)', null);
+        // 3 Counter-height bar stools (GLENN 26")
+        addStool(penX - 15, 26);
+        addStool(penX - 15, 45);
+        addStool(penX - 15, 64);
+
+        // Sink wall + Right return countertops
+        addBox(penX + 25.5, 34.5, 0, ROOM.W - (penX + 25.5), 1.5, 25.5, counterCol, 1, counterStroke);
+        addBox(ROOM.W - 25.5, 34.5, 25.5, 25.5, 1.5, 29.5, counterCol, 1, counterStroke);
+        // Sink & Faucet
+        addQuad([[scx - 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 4.5], [scx - 14.4, 36.15, 4.5]], [0, 1, 0], steelDark, 2, 'rgba(40,40,45,0.6)');
+        addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, steel, 2);
+        addBox(scx - 0.7, 48.6, 2.5, 1.4, 1.4, 7.2, steel, 2);
+
+        // #15: 3 Open Floating Shelves (25 1/4" wide, left of window)
+        for (let i = 0; i < 3; i++) {
+          const sy = 50 + i * 12.5;
+          addBox(22, sy, 0, 25.25, 1.8, 10.5, oakLight, 1, 'rgba(130,104,70,0.45)');
+          addBox(25 + i * 2, sy + 1.8, 2.2, 5.5, 3.0, 5.5, [218, 214, 205], 2, 'rgba(130,126,118,0.4)');
+          addBox(35, sy + 1.8, 2.5, 4.8, 4.2, 4.8, [170, 166, 158], 2, 'rgba(100,96,90,0.4)');
+        }
+        addLabel3D(34.6, 82, 8, '25¼" Shelves (×3)', [0, 0, 1]);
+
+        // #16: 26"x26" Angled Corner Wall Cabinet (40" tall, Y=54.5..94.5)
+        const cwX = ROOM.W - 26; // 97.375
+        addBox(cwX, 54.5, 0, 26, 40, 14.75, pal.trim, 1, pal.stroke);
+        addBox(ROOM.W - 14.75, 54.5, 14.75, 14.75, 40, 11.25, pal.trim, 1, pal.stroke);
+        // Angled front door face from (cwX, 14.75) to (ROOM.W - 14.75, 26)
+        const ax0 = cwX, az0 = 14.75, ax1 = ROOM.W - 14.75, az1 = 26;
+        const an = [-0.707, 0, 0.707];
+        addQuad([[ax0, 54.5, az0], [ax1, 54.5, az1], [ax1, 94.5, az1], [ax0, 94.5, az0]], an, pal.main, 2, pal.stroke);
+        addQuad([[ax0 + 1.6, 56.5, az0 + 1.6], [ax1 - 1.6, 56.5, az1 - 1.6], [ax1 - 1.6, 92.5, az1 - 1.6], [ax0 + 1.6, 92.5, az0 + 1.6]], an, pal.panel, 2, pal.stroke);
+        addLabel3D((ax0 + ax1) * 0.5 - 2, 74, (az0 + az1) * 0.5 + 2, '26" Angled Corner Upper', an);
+
+        // #17: 24" Double-Door Wall Cabinet on Right Wall (Z = 26.5..50.5, 40" tall)
+        addWallCabinet(ROOM.W - 14.75, 54.5, 26.5, 24, 40, 14.75, '-X', 2, pal);
+        addLabel3D(ROOM.W - 17, 74, 38.5, '24" Upper', [-1, 0, 0]);
+
+        // Dining table hint on left
+        const dtCol = [142, 102, 68];
+        addBox(-72, 29, 44, 36, 1.5, 64, dtCol, 1, 'rgba(85,58,36,0.45)');
+        addBox(-70, 0, 46, 2.5, 29, 2.5, dtCol, 1);
+        addBox(-38.5, 0, 46, 2.5, 29, 2.5, dtCol, 1);
+        addBox(-70, 0, 105.5, 2.5, 29, 2.5, dtCol, 1);
+        addBox(-38.5, 0, 105.5, 2.5, 29, 2.5, dtCol, 1);
+      } else if (state.layout === 'ikea') {
         let cx = ROOM.SINK_X0 + 4.75 + 0.5;
         addBaseCabinet(cx, 0, 24, 24, '+Z', '2drawers', pal, '24" Drw'); cx += 24;
         addBaseCabinet(cx, 0, 24, 24, '+Z', 'single', pal, '24" DW'); cx += 24;
@@ -708,7 +799,7 @@
         leftBaseW = 27; rightBaseW = 27; fridgeW = 37.375;
       }
 
-      const fPad = (state.layout === 'concept') ? 1.4 : 0.6;
+      const fPad = (state.layout === 'concept' || state.layout === 'dec5') ? 1.4 : 0.6;
       addBox(0, 0, wallZ - 28, fPad, 94.5, 28, pal.main, 1, pal.stroke);
       addBox(fridgeW - fPad, 0, wallZ - 28, fPad, 94.5, 28, pal.main, 1, pal.stroke);
       const fx = fPad + 0.4, fw = fridgeW - fPad * 2 - 0.8;
@@ -1059,14 +1150,14 @@
       document.querySelectorAll('.stove-btn').forEach(b => b.classList.toggle('active', b.dataset.stove === state.stoveMode));
       document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b.dataset.color === state.color));
       document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === state.camPreset));
-      document.getElementById('stoveSymmetryWrap').style.display = state.layout === 'concept' ? 'block' : 'none';
+      document.getElementById('stoveSymmetryWrap').style.display = (state.layout === 'concept' || state.layout === 'dec5') ? 'block' : 'none';
     }
 
     document.querySelectorAll('.layout-btn').forEach(b => {
       b.addEventListener('click', () => {
         state.layout = b.dataset.layout;
         if (state.layout === 'ikea') state.color = 'white';
-        else if (state.layout === 'concept' && state.color === 'white') state.color = 'sage';
+        else if ((state.layout === 'concept' || state.layout === 'dec5') && state.color === 'white') state.color = 'sage';
         syncButtons();
         buildScene();
       });
