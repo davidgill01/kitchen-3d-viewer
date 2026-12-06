@@ -217,13 +217,24 @@
       </div>
 
       <div class="section">
-        <div class="label">Cabinet Fronts</div>
+        <div class="label">Lower Cabinets</div>
         <div class="flex-wrap">
-          <button data-color="nickebo" class="color-btn" type="button" title="IKEA NICKEBO Matte Gray-Green (NCS S 6005-G20Y / #666F67)"><span class="swatch" style="background:#666f67"></span>NICKEBO</button>
-          <button data-color="sage" class="color-btn" type="button" title="Lighter Sage (BODBYN style)"><span class="swatch" style="background:#7d8c78"></span>Sage</button>
-          <button data-color="white" class="color-btn" type="button"><span class="swatch" style="background:#f1f2ee"></span>White</button>
-          <button data-color="navy" class="color-btn" type="button"><span class="swatch" style="background:#2f4156"></span>Navy</button>
-          <button data-color="oak" class="color-btn" type="button"><span class="swatch" style="background:#c5a47e"></span>Oak</button>
+          <button data-lower="nickebo" class="lower-btn" type="button" title="IKEA NICKEBO Matte Gray-Green (#666F67)"><span class="swatch" style="background:#666f67"></span>NICKEBO</button>
+          <button data-lower="sage" class="lower-btn" type="button" title="Lighter Sage (BODBYN style)"><span class="swatch" style="background:#7d8c78"></span>Sage</button>
+          <button data-lower="white" class="lower-btn" type="button"><span class="swatch" style="background:#f1f2ee"></span>White</button>
+          <button data-lower="navy" class="lower-btn" type="button"><span class="swatch" style="background:#2f4156"></span>Navy</button>
+          <button data-lower="oak" class="lower-btn" type="button"><span class="swatch" style="background:#c5a47e"></span>Oak</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label">Upper Cabinets</div>
+        <div class="flex-wrap">
+          <button data-upper="nickebo" class="upper-btn" type="button" title="IKEA NICKEBO Matte Gray-Green (#666F67)"><span class="swatch" style="background:#666f67"></span>NICKEBO</button>
+          <button data-upper="sage" class="upper-btn" type="button" title="Lighter Sage (BODBYN style)"><span class="swatch" style="background:#7d8c78"></span>Sage</button>
+          <button data-upper="white" class="upper-btn" type="button"><span class="swatch" style="background:#f1f2ee"></span>White</button>
+          <button data-upper="navy" class="upper-btn" type="button"><span class="swatch" style="background:#2f4156"></span>Navy</button>
+          <button data-upper="oak" class="upper-btn" type="button"><span class="swatch" style="background:#c5a47e"></span>Oak</button>
         </div>
       </div>
 
@@ -287,7 +298,8 @@
     const state = {
       layout: 'dec5',
       stoveMode: 'ikea24',
-      color: 'nickebo',
+      lowerColor: 'nickebo',
+      upperColor: 'nickebo',
       garageOpen: true,
       showCeiling: true,
       showLabels: true,
@@ -581,7 +593,8 @@
 
     function buildScene() {
       resetScene();
-      const pal = PALETTES[state.color] || PALETTES.sage;
+      const pal = PALETTES[state.lowerColor] || PALETTES.nickebo;
+      const upPal = PALETTES[state.upperColor] || PALETTES.nickebo;
       const wallCol = [238, 236, 229];
       const wallStroke = 'rgba(175,172,165,0.35)';
       const trimCol = [248, 248, 246];
@@ -721,17 +734,19 @@
 
         // #16: 26"x26" Angled Corner Wall Cabinet (40" tall, Y=54.5..94.5)
         const cwX = ROOM.W - 26; // 97.375
-        addBox(cwX, 54.5, 0, 26, 40, 14.75, pal.trim, 1, pal.stroke);
-        addBox(ROOM.W - 14.75, 54.5, 14.75, 14.75, 40, 11.25, pal.trim, 1, pal.stroke);
+        addBox(cwX, 54.5, 0, 26, 40, 14.75, upPal.trim, 1, upPal.stroke);
+        addBox(ROOM.W - 14.75, 54.5, 14.75, 14.75, 40, 11.25, upPal.trim, 1, upPal.stroke);
         // Angled front door face from (cwX, 14.75) to (ROOM.W - 14.75, 26)
         const ax0 = cwX, az0 = 14.75, ax1 = ROOM.W - 14.75, az1 = 26;
         const an = [-0.707, 0, 0.707];
-        addQuad([[ax0, 54.5, az0], [ax1, 54.5, az1], [ax1, 94.5, az1], [ax0, 94.5, az0]], an, pal.main, 2, pal.stroke);
-        addQuad([[ax0 + 1.6, 56.5, az0 + 1.6], [ax1 - 1.6, 56.5, az1 - 1.6], [ax1 - 1.6, 92.5, az1 - 1.6], [ax0 + 1.6, 92.5, az0 + 1.6]], an, pal.panel, 2, pal.stroke);
+        addQuad([[ax0, 54.5, az0], [ax1, 54.5, az1], [ax1, 94.5, az1], [ax0, 94.5, az0]], an, upPal.main, 2, upPal.stroke);
+        if (!upPal.slab) {
+          addQuad([[ax0 + 1.6, 56.5, az0 + 1.6], [ax1 - 1.6, 56.5, az1 - 1.6], [ax1 - 1.6, 92.5, az1 - 1.6], [ax0 + 1.6, 92.5, az0 + 1.6]], an, upPal.panel, 2, upPal.stroke);
+        }
         addLabel3D((ax0 + ax1) * 0.5 - 2, 74, (az0 + az1) * 0.5 + 2, '26" Angled Corner Upper', an);
 
         // #17: 24" Double-Door Wall Cabinet on Right Wall (Z = 26.5..50.5, 40" tall)
-        addWallCabinet(ROOM.W - 14.75, 54.5, 26.5, 24, 40, 14.75, '-X', 2, pal);
+        addWallCabinet(ROOM.W - 14.75, 54.5, 26.5, 24, 40, 14.75, '-X', 2, upPal);
         addLabel3D(ROOM.W - 17, 74, 38.5, '24" Upper', [-1, 0, 0]);
 
         // Dining table hint on left
@@ -761,7 +776,7 @@
         addQuad([[scx - 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 4.5], [scx - 14.4, COUNTER_TOP + 0.15, 4.5]], [0, 1, 0], steelDark, 3, 'rgba(40,40,45,0.6)');
         addBox(scx - 0.7, COUNTER_TOP, 2.5, 1.4, 13.5, 1.4, steel, 3);
         addBox(scx - 0.7, COUNTER_TOP + 12.6, 2.5, 1.4, 1.4, 7.2, steel, 3);
-        addWallCabinet(ROOM.SINK_X0 + 4.75, 54.5, 0, 36, 40, 14.75, '+Z', 2, pal);
+        addWallCabinet(ROOM.SINK_X0 + 4.75, 54.5, 0, 36, 40, 14.75, '+Z', 2, upPal);
         addLabel3D(ROOM.SINK_X0 + 4.75 + 18, 74, 16.5, '36" Upper', [0, 0, 1]);
       } else {
         addBox(0, 0, 0, 24, 34.5, 24, pal.trim, 1, pal.stroke, true);
@@ -803,26 +818,26 @@
         const gX = 96.5, gW = 26.875, gD = 22.0, gY0 = 36.0, gH = 54.0;
         const woodIn = [198, 166, 124];
         if (state.garageOpen) {
-          addBox(gX, gY0, 0, 1.6, gH, gD, pal.main, 1, pal.stroke);
-          addBox(ROOM.W - 1.6, gY0, 0, 1.6, gH, gD, pal.main, 1, pal.stroke);
-          addBox(gX, gY0 + gH - 2, 0, gW, 2, gD, pal.main, 1, pal.stroke);
-          addBox(gX - 0.8, gY0 + gH, 0, gW + 0.8, 4.5, gD + 0.8, pal.trim, 1, pal.stroke);
+          addBox(gX, gY0, 0, 1.6, gH, gD, upPal.main, 1, upPal.stroke);
+          addBox(ROOM.W - 1.6, gY0, 0, 1.6, gH, gD, upPal.main, 1, upPal.stroke);
+          addBox(gX, gY0 + gH - 2, 0, gW, 2, gD, upPal.main, 1, upPal.stroke);
+          addBox(gX - 0.8, gY0 + gH, 0, gW + 0.8, 4.5, gD + 0.8, upPal.trim, 1, upPal.stroke);
           addQuad([[gX + 1.6, gY0, 1.2], [ROOM.W - 1.6, gY0, 1.2], [ROOM.W - 1.6, gY0 + gH - 2, 1.2], [gX + 1.6, gY0 + gH - 2, 1.2]], [0, 0, 1], woodIn, 1);
           addBox(gX + 1.6, gY0 + 17, 1.5, gW - 3.2, 1.2, gD - 3, woodIn, 2, 'rgba(120,90,56,0.4)');
           addBox(gX + 1.6, gY0 + 30, 1.5, gW - 3.2, 1.2, gD - 3, woodIn, 2, 'rgba(120,90,56,0.4)');
           addBox(gX + 1.6, gY0 + 42, 1.5, gW - 3.2, 1.2, gD - 3, woodIn, 2, 'rgba(120,90,56,0.4)');
           addBox(gX + 4, gY0, 5, 7.5, 11, 8, [42, 42, 46], 2);
           addBox(gX + 15, gY0, 6, 8, 12.5, 9, [58, 60, 65], 2);
-          addBox(gX - 0.6, gY0 + 0.5, gD - 1, 1.2, gH - 2.5, 9.5, pal.main, 2, pal.stroke);
+          addBox(gX - 0.6, gY0 + 0.5, gD - 1, 1.2, gH - 2.5, 9.5, upPal.main, 2, upPal.stroke);
         } else {
-          addBox(gX, gY0, 0, gW, gH, gD, pal.trim, 1, pal.stroke);
-          addShakerFace(gX, gY0, gD, gW / 2, gH, '+Z', pal, 'vertR');
-          addShakerFace(gX + gW / 2, gY0, gD, gW / 2, gH, '+Z', pal, 'vertL');
-          addBox(gX - 0.8, gY0 + gH, 0, gW + 0.8, 4.5, gD + 0.8, pal.trim, 1, pal.stroke);
+          addBox(gX, gY0, 0, gW, gH, gD, upPal.trim, 1, upPal.stroke);
+          addShakerFace(gX, gY0, gD, gW / 2, gH, '+Z', upPal, 'vertR');
+          addShakerFace(gX + gW / 2, gY0, gD, gW / 2, gH, '+Z', upPal, 'vertL');
+          addBox(gX - 0.8, gY0 + gH, 0, gW + 0.8, 4.5, gD + 0.8, upPal.trim, 1, upPal.stroke);
         }
 
-        addWallCabinet(ROOM.W - 15, 54.0, 25.5, 30.0, 36.0, 15.0, '-X', 2, pal);
-        addBox(ROOM.W - 15.8, 90.0, 25.5, 15.8, 4.5, 30.8, pal.trim, 1, pal.stroke);
+        addWallCabinet(ROOM.W - 15, 54.0, 25.5, 30.0, 36.0, 15.0, '-X', 2, upPal);
+        addBox(ROOM.W - 15.8, 90.0, 25.5, 15.8, 4.5, 30.8, upPal.trim, 1, upPal.stroke);
         addLabel3D(gX + gW * 0.5, 65, gD + 2, '27" Coffee Garage', [0, 0, 1]);
         addLabel3D(ROOM.W - 17, 72, 40.5, '30" Upper', [-1, 0, 0]);
 
@@ -859,13 +874,13 @@
       addQuad([[fx + fw/2 + 3.0, 38, fzFace - 0.8], [fx + fw/2 + 2.2, 38, fzFace - 0.8], [fx + fw/2 + 2.2, 56, fzFace - 0.8], [fx + fw/2 + 3.0, 56, fzFace - 0.8]], [0,0,-1], [220,224,230], 2, 'rgba(70,75,80,0.5)');
       miniRects.push({ x: 0, z: wallZ - 28, w: fridgeW, d: 28, type: 'appliance', label: Math.round(fridgeW) + '" Fridge' });
       addLabel3D(fridgeW * 0.5, 48, wallZ - 31.5, `${fridgeW === 39.25 ? '39¼"' : '37⅜"'} Fridge`, [0, 0, -1]);
-      addWallCabinet(fPad, 74.5, wallZ - 24, fridgeW - fPad * 2, 20, 24, '-Z', 2, pal);
+      addWallCabinet(fPad, 74.5, wallZ - 24, fridgeW - fPad * 2, 20, 24, '-Z', 2, upPal);
 
       let sx = fridgeW;
       const rightFront = (activeStoveMode === 'orig1836') ? '2drawers' : '3drawers';
       addBaseCabinet(sx, baseZ, rightBaseW, 24, '-Z', rightFront, pal, rightBaseW + '" Drw');
       addCountertop(sx, wallZ - 25.5, rightBaseW, 25.5, counterCol, counterStroke);
-      addWallCabinet(sx, 54.5, upperZ, rightBaseW, 40, 14.75, '-Z', rightBaseW >= 24 ? 2 : 1, pal);
+      addWallCabinet(sx, 54.5, upperZ, rightBaseW, 40, 14.75, '-Z', rightBaseW >= 24 ? 2 : 1, upPal);
       addLabel3D(sx + rightBaseW * 0.5, 74, upperZ - 2, rightBaseW + '" Upper', [0, 0, -1]);
       sx += rightBaseW + 0.5;
 
@@ -877,13 +892,13 @@
       addLabel3D(sx + rangeW * 0.5, 20, wallZ - 29, '30" Range', [0, 0, -1]);
       addBox(sx, 56.5, wallZ - 16, rangeW, 17, 16, steel, 1, 'rgba(80,86,92,0.5)');
       addQuad([[sx + rangeW - 7, 58.5, wallZ - 16.3], [sx + 2.5, 58.5, wallZ - 16.3], [sx + 2.5, 71.5, wallZ - 16.3], [sx + rangeW - 7, 71.5, wallZ - 16.3]], [0,0,-1], [30,34,40], 2);
-      addWallCabinet(sx, 74.5, upperZ, rangeW, 20, 14.75, '-Z', 2, pal);
+      addWallCabinet(sx, 74.5, upperZ, rangeW, 20, 14.75, '-Z', 2, upPal);
       sx += rangeW + 0.5;
 
       const leftFront = (activeStoveMode === 'orig1836') ? '1drawer1door' : '3drawers';
       addBaseCabinet(sx, baseZ, leftBaseW, 24, '-Z', leftFront, pal, leftBaseW + '" ' + (activeStoveMode === 'orig1836' ? 'Cab' : 'Drw'));
       addCountertop(sx, wallZ - 25.5, leftBaseW, 25.5, counterCol, counterStroke);
-      addWallCabinet(sx, 54.5, upperZ, leftBaseW, 40, 14.75, '-Z', leftBaseW >= 24 ? 2 : 1, pal);
+      addWallCabinet(sx, 54.5, upperZ, leftBaseW, 40, 14.75, '-Z', leftBaseW >= 24 ? 2 : 1, upPal);
       addLabel3D(sx + leftBaseW * 0.5, 74, upperZ - 2, leftBaseW + '" Upper', [0, 0, -1]);
 
       drawMiniMap();
@@ -1196,7 +1211,8 @@
     function syncButtons() {
       document.querySelectorAll('.layout-btn').forEach(b => b.classList.toggle('active', b.dataset.layout === state.layout));
       document.querySelectorAll('.stove-btn').forEach(b => b.classList.toggle('active', b.dataset.stove === state.stoveMode));
-      document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b.dataset.color === state.color));
+      document.querySelectorAll('.lower-btn').forEach(b => b.classList.toggle('active', b.dataset.lower === state.lowerColor));
+      document.querySelectorAll('.upper-btn').forEach(b => b.classList.toggle('active', b.dataset.upper === state.upperColor));
       document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === state.camPreset));
       document.getElementById('stoveSymmetryWrap').style.display = (state.layout === 'concept' || state.layout === 'dec5') ? 'block' : 'none';
     }
@@ -1204,9 +1220,9 @@
     document.querySelectorAll('.layout-btn').forEach(b => {
       b.addEventListener('click', () => {
         state.layout = b.dataset.layout;
-        if (state.layout === 'ikea') state.color = 'white';
-        else if (state.layout === 'dec5') state.color = 'nickebo';
-        else if (state.layout === 'concept') state.color = 'sage';
+        if (state.layout === 'ikea') { state.lowerColor = 'white'; state.upperColor = 'white'; }
+        else if (state.layout === 'dec5') { state.lowerColor = 'nickebo'; state.upperColor = 'nickebo'; }
+        else if (state.layout === 'concept') { state.lowerColor = 'sage'; state.upperColor = 'sage'; }
         syncButtons();
         buildScene();
       });
@@ -1218,9 +1234,16 @@
         buildScene();
       });
     });
-    document.querySelectorAll('.color-btn').forEach(b => {
+    document.querySelectorAll('.lower-btn').forEach(b => {
       b.addEventListener('click', () => {
-        state.color = b.dataset.color;
+        state.lowerColor = b.dataset.lower;
+        syncButtons();
+        buildScene();
+      });
+    });
+    document.querySelectorAll('.upper-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.upperColor = b.dataset.upper;
         syncButtons();
         buildScene();
       });
