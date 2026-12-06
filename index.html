@@ -219,7 +219,8 @@
       <div class="section">
         <div class="label">Cabinet Fronts</div>
         <div class="flex-wrap">
-          <button data-color="sage" class="color-btn" type="button"><span class="swatch" style="background:#7d8c78"></span>Sage</button>
+          <button data-color="nickebo" class="color-btn" type="button" title="IKEA NICKEBO Matte Gray-Green (NCS S 6005-G20Y / #666F67)"><span class="swatch" style="background:#666f67"></span>NICKEBO</button>
+          <button data-color="sage" class="color-btn" type="button" title="Lighter Sage (BODBYN style)"><span class="swatch" style="background:#7d8c78"></span>Sage</button>
           <button data-color="white" class="color-btn" type="button"><span class="swatch" style="background:#f1f2ee"></span>White</button>
           <button data-color="navy" class="color-btn" type="button"><span class="swatch" style="background:#2f4156"></span>Navy</button>
           <button data-color="oak" class="color-btn" type="button"><span class="swatch" style="background:#c5a47e"></span>Oak</button>
@@ -276,16 +277,17 @@
     };
 
     const PALETTES = {
-      sage:  { main: [128, 145, 122], panel: [111, 129, 105], trim: [119, 136, 113], stroke: 'rgba(55,66,52,0.45)' },
-      white: { main: [243, 243, 239], panel: [228, 228, 223], trim: [236, 236, 232], stroke: 'rgba(130,130,125,0.42)' },
-      navy:  { main: [54, 74, 98],    panel: [42, 60, 82],    trim: [48, 67, 90],    stroke: 'rgba(20,30,44,0.55)' },
-      oak:   { main: [196, 162, 122], panel: [176, 141, 102], trim: [186, 152, 112], stroke: 'rgba(98,74,46,0.42)' }
+      nickebo: { main: [102, 111, 103], panel: [99, 108, 100], trim: [96, 105, 97], stroke: 'rgba(38,44,39,0.52)', slab: true },
+      sage:    { main: [128, 145, 122], panel: [111, 129, 105], trim: [119, 136, 113], stroke: 'rgba(55,66,52,0.45)', slab: false },
+      white:   { main: [243, 243, 239], panel: [228, 228, 223], trim: [236, 236, 232], stroke: 'rgba(130,130,125,0.42)', slab: false },
+      navy:    { main: [54, 74, 98],    panel: [42, 60, 82],    trim: [48, 67, 90],    stroke: 'rgba(20,30,44,0.55)', slab: false },
+      oak:     { main: [196, 162, 122], panel: [176, 141, 102], trim: [186, 152, 112], stroke: 'rgba(98,74,46,0.42)', slab: false }
     };
 
     const state = {
       layout: 'dec5',
       stoveMode: 'ikea24',
-      color: 'sage',
+      color: 'nickebo',
       garageOpen: true,
       showCeiling: true,
       showLabels: true,
@@ -363,8 +365,9 @@
       const pw = w - gap * 2;
       const ph = h - gap * 2;
       const st = Math.min(2.3, pw * 0.17, ph * 0.22);
-      const metal = [190, 196, 202];
-      const metalStroke = 'rgba(70,75,82,0.55)';
+      const isBlackHw = (state.layout === 'dec5');
+      const metal = isBlackHw ? [32, 34, 38] : [190, 196, 202];
+      const metalStroke = isBlackHw ? 'rgba(10,12,14,0.85)' : 'rgba(70,75,82,0.55)';
       const eps = 0.25;
 
       if (facing === '+Z' || facing === '-Z') {
@@ -381,7 +384,7 @@
         addQuad(outer, n, pal.main, 2, pal.stroke);
 
         const ix0 = sx + st, ix1 = sx + pw - st, iy0 = sy + st, iy1 = sy + ph - st;
-        if (ix1 > ix0 + 1 && iy1 > iy0 + 1) {
+        if (!pal.slab && ix1 > ix0 + 1 && iy1 > iy0 + 1) {
           const inner = dir > 0
             ? [[ix0, iy0, iz], [ix1, iy0, iz], [ix1, iy1, iz], [ix0, iy1, iz]]
             : [[ix1, iy0, iz], [ix0, iy0, iz], [ix0, iy1, iz], [ix1, iy1, iz]];
@@ -419,7 +422,7 @@
         addQuad(outer, n, pal.main, 2, pal.stroke);
 
         const iz0 = sz + st, iz1 = sz + pw - st, iy0 = sy + st, iy1 = sy + ph - st;
-        if (iz1 > iz0 + 1 && iy1 > iy0 + 1) {
+        if (!pal.slab && iz1 > iz0 + 1 && iy1 > iy0 + 1) {
           const inner = dir > 0
             ? [[ix, iy0, iz1], [ix, iy0, iz0], [ix, iy1, iz0], [ix, iy1, iz1]]
             : [[ix, iy0, iz0], [ix, iy0, iz1], [ix, iy1, iz1], [ix, iy1, iz0]];
@@ -518,11 +521,14 @@
       }
     }
 
-    function addStool(cx, cz) {
-      const seatCol = [178, 142, 102];
-      const legCol = [55, 58, 64];
+    function addStool(cx, cz, isGlenn) {
+      const seatCol = isGlenn ? [246, 247, 248] : [178, 142, 102];
+      const legCol = isGlenn ? [196, 202, 208] : [55, 58, 64];
       const sh = 25.5;
-      addBox(cx - 7.5, sh, cz - 6.5, 15, 1.5, 13, seatCol, 1, 'rgba(90,68,42,0.45)');
+      addBox(cx - 7.5, sh, cz - 6.5, 15, 1.5, 13, seatCol, 1, isGlenn ? 'rgba(130,136,142,0.5)' : 'rgba(90,68,42,0.45)');
+      if (isGlenn) {
+        addBox(cx - 7.5, sh + 1.5, cz - 6.5, 1.4, 8.0, 13, seatCol, 1, 'rgba(130,136,142,0.45)');
+      }
       addBox(cx - 6.5, 0, cz - 5.5, 1.0, sh, 1.0, legCol, 1);
       addBox(cx + 5.5, 0, cz - 5.5, 1.0, sh, 1.0, legCol, 1);
       addBox(cx - 6.5, 0, cz + 4.5, 1.0, sh, 1.0, legCol, 1);
@@ -649,18 +655,18 @@
         addBox(penX - 14, 34.5, 0, 39.5, 1.5, 75.5, counterCol, 1, counterStroke);
         miniRects.push({ x: penX - 14, z: 0, w: 39.5, d: 75.5, type: 'counter', label: 'Peninsula' });
         addLabel3D(penX + 5, 38.5, 56, '75½" Peninsula (14" overhang)', null);
-        // 3 Counter-height bar stools (GLENN 26")
-        addStool(penX - 15, 26);
-        addStool(penX - 15, 45);
-        addStool(penX - 15, 64);
+        // 3 Counter-height bar stools (GLENN 26" white/chrome)
+        addStool(penX - 15, 26, true);
+        addStool(penX - 15, 45, true);
+        addStool(penX - 15, 64, true);
 
         // Sink wall + Right return countertops
         addBox(penX + 25.5, 34.5, 0, ROOM.W - (penX + 25.5), 1.5, 25.5, counterCol, 1, counterStroke);
         addBox(ROOM.W - 25.5, 34.5, 25.5, 25.5, 1.5, 29.5, counterCol, 1, counterStroke);
-        // Sink & Faucet
+        // Sink (VRESJÖN steel) & Faucet (SALLSJÖN matte black)
         addQuad([[scx - 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 21.5], [scx + 14.4, 36.15, 4.5], [scx - 14.4, 36.15, 4.5]], [0, 1, 0], steelDark, 2, 'rgba(40,40,45,0.6)');
-        addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, steel, 2);
-        addBox(scx - 0.7, 48.6, 2.5, 1.4, 1.4, 7.2, steel, 2);
+        addBox(scx - 0.7, 36.0, 2.5, 1.4, 13.5, 1.4, blackFrame, 2);
+        addBox(scx - 0.7, 48.6, 2.5, 1.4, 1.4, 7.2, blackFrame, 2);
 
         // #15: 3 Open Floating Shelves (25 1/4" wide, left of window)
         for (let i = 0; i < 3; i++) {
@@ -1157,7 +1163,8 @@
       b.addEventListener('click', () => {
         state.layout = b.dataset.layout;
         if (state.layout === 'ikea') state.color = 'white';
-        else if ((state.layout === 'concept' || state.layout === 'dec5') && state.color === 'white') state.color = 'sage';
+        else if (state.layout === 'dec5') state.color = 'nickebo';
+        else if (state.layout === 'concept') state.color = 'sage';
         syncButtons();
         buildScene();
       });
