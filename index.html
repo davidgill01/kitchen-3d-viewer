@@ -750,8 +750,9 @@
       const trimCol = [248, 248, 246];
       const counterCol = [246, 246, 244];
       const counterStroke = 'rgba(165,165,160,0.5)';
-      const oakLight = [208, 180, 142];
-      const oakDark  = [194, 165, 128];
+      const oakLight = [148, 88, 45];
+      const oakDark  = [133, 77, 38];
+      const shelfOak = [208, 180, 142];
       const steel = [184, 190, 196];
       const steelDark = [82, 87, 94];
       const blackFrame = [32, 34, 38];
@@ -761,9 +762,9 @@
       for (let z = 0; z < ROOM.D; z += plankW) {
         const c = (Math.floor(z / plankW) % 2 === 0) ? oakLight : oakDark;
         const z1 = Math.min(ROOM.D, z + plankW);
-        addQuad([[-90, 0, z1], [ROOM.W, 0, z1], [ROOM.W, 0, z], [-90, 0, z]], [0, 1, 0], c, 0, 'rgba(130,104,72,0.22)');
+        addQuad([[-90, 0, z1], [ROOM.W, 0, z1], [ROOM.W, 0, z], [-90, 0, z]], [0, 1, 0], c, 0, 'rgba(82,44,18,0.28)');
       }
-      addQuad([[-0.8, 0.15, ROOM.D], [0.8, 0.15, ROOM.D], [0.8, 0.15, 0], [-0.8, 0.15, 0]], [0, 1, 0], [166, 136, 100], 0);
+      addQuad([[-0.8, 0.15, ROOM.D], [0.8, 0.15, ROOM.D], [0.8, 0.15, 0], [-0.8, 0.15, 0]], [0, 1, 0], [116, 65, 30], 0);
 
       // Sink/Window Wall
       const wx0 = ROOM.WIN_X0, wx1 = ROOM.WIN_X0 + ROOM.WIN_W;
@@ -808,10 +809,10 @@
       // Stove Wall
       addQuad([[ROOM.W, 0, ROOM.D], [-90, 0, ROOM.D], [-90, ROOM.H, ROOM.D], [ROOM.W, ROOM.H, ROOM.D]], [0, 0, -1], wallCol, 0, wallStroke);
 
-      // Ceiling & Skylight
+      // Ceiling & Narrower Skylight (52" x 14")
       if (state.showCeiling) {
         addQuad([[-90, ROOM.H, 0], [ROOM.W, ROOM.H, 0], [ROOM.W, ROOM.H, ROOM.D], [-90, ROOM.H, ROOM.D]], [0, -1, 0], [244, 244, 240], 0);
-        addQuad([[42, ROOM.H - 0.2, 34], [104, ROOM.H - 0.2, 34], [104, ROOM.H - 0.2, 60], [42, ROOM.H - 0.2, 60]], [0, -1, 0], [255, 255, 255], 0, 'rgba(180,190,200,0.6)');
+        addQuad([[46, ROOM.H - 0.2, 40], [98, ROOM.H - 0.2, 40], [98, ROOM.H - 0.2, 54], [46, ROOM.H - 0.2, 54]], [0, -1, 0], [255, 255, 255], 0, 'rgba(180,190,200,0.6)');
       }
 
       if (state.layout === 'dec5') {
@@ -865,9 +866,11 @@
         addStool(penX - 15, 45, true);
         addStool(penX - 15, 64, true);
 
-        // Sink wall + Right return countertops (exact 1 1/8" thick)
+        // Sink wall + Right return countertops (exact 1 1/8" thick) + 4" matching composite backsplash
         addCountertop(penX + 25.5, 0, ROOM.W - (penX + 25.5), 25.5, counterCol, counterStroke);
         addCountertop(ROOM.W - 25.5, 25.5, 25.5, 29.5, counterCol, counterStroke);
+        addBox(penX - 14, COUNTER_TOP, 0, ROOM.W - (penX - 14), 4.0, 0.75, counterCol, 3, counterStroke);
+        addBox(ROOM.W - 0.75, COUNTER_TOP, 0, 0.75, 4.0, 55.0, counterCol, 3, counterStroke);
         // Sink (VRESJÖN steel) & Faucet (SALLSJÖN matte black) on layer 3
         addQuad([[scx - 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 21.5], [scx + 14.4, COUNTER_TOP + 0.15, 4.5], [scx - 14.4, COUNTER_TOP + 0.15, 4.5]], [0, 1, 0], steelDark, 3, 'rgba(40,40,45,0.6)');
         addBox(scx - 0.7, COUNTER_TOP, 2.5, 1.4, 13.5, 1.4, blackFrame, 3);
@@ -876,7 +879,7 @@
         // #15: 3 Open Floating Shelves (25 1/4" wide, left of window)
         for (let i = 0; i < 3; i++) {
           const sy = 50 + i * 12.5;
-          addBox(22, sy, 0, 25.25, 1.8, 10.5, oakLight, 1, 'rgba(130,104,70,0.45)');
+          addBox(22, sy, 0, 25.25, 1.8, 10.5, shelfOak, 1, 'rgba(130,104,70,0.45)');
           addBox(25 + i * 2, sy + 1.8, 2.2, 5.5, 3.0, 5.5, [218, 214, 205], 2, 'rgba(130,126,118,0.4)');
           addBox(35, sy + 1.8, 2.5, 4.8, 4.2, 4.8, [170, 166, 158], 2, 'rgba(100,96,90,0.4)');
         }
@@ -953,7 +956,7 @@
 
         for (let i = 0; i < 3; i++) {
           const sy = 50 + i * 13;
-          addBox(3, sy, 0, 41, 2.0, 10.5, oakLight, 1, 'rgba(130,104,70,0.45)');
+          addBox(3, sy, 0, 41, 2.0, 10.5, shelfOak, 1, 'rgba(130,104,70,0.45)');
           addBox(8 + i * 2, sy + 2.0, 2.2, 6, 3.2, 6, [218, 214, 205], 2, 'rgba(130,126,118,0.4)');
           addBox(19, sy + 2.0, 2.5, 5.2, 4.2, 5.2, [196, 192, 184], 2, 'rgba(120,116,110,0.4)');
           addBox(30, sy + 2.0, 2.5, 4.5, 4.8, 4.5, [152, 148, 138], 2, 'rgba(90,86,80,0.4)');
@@ -1030,6 +1033,7 @@
       const rightFront = (activeStoveMode === 'orig1836') ? '2drawers' : '3drawers';
       addBaseCabinet(sx, baseZ, rightBaseW, 24, '-Z', rightFront, pal, rightBaseW + '" Drw');
       addCountertop(sx, wallZ - 25.5, rightBaseW, 25.5, counterCol, counterStroke);
+      addBox(sx, COUNTER_TOP, wallZ - 0.75, rightBaseW, 4.0, 0.75, counterCol, 3, counterStroke);
       addWallCabinet(sx, 54.5, upperZ, rightBaseW, 40, 14.75, '-Z', rightBaseW >= 24 ? 2 : 1, upPal);
       addLabel3D(sx + rightBaseW * 0.5, 74, upperZ - 2, rightBaseW + '" Upper', [0, 0, -1]);
       sx += rightBaseW + 0.5;
@@ -1048,6 +1052,7 @@
       const leftFront = (activeStoveMode === 'orig1836') ? '1drawer1door' : '3drawers';
       addBaseCabinet(sx, baseZ, leftBaseW, 24, '-Z', leftFront, pal, leftBaseW + '" ' + (activeStoveMode === 'orig1836' ? 'Cab' : 'Drw'));
       addCountertop(sx, wallZ - 25.5, leftBaseW, 25.5, counterCol, counterStroke);
+      addBox(sx, COUNTER_TOP, wallZ - 0.75, leftBaseW, 4.0, 0.75, counterCol, 3, counterStroke);
       addWallCabinet(sx, 54.5, upperZ, leftBaseW, 40, 14.75, '-Z', leftBaseW >= 24 ? 2 : 1, upPal);
       addLabel3D(sx + leftBaseW * 0.5, 74, upperZ - 2, leftBaseW + '" Upper', [0, 0, -1]);
 
