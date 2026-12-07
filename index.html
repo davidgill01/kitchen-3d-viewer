@@ -806,8 +806,8 @@
       addQuad([[ROOM.W - 0.2, 9.5, q1z - 0.6], [ROOM.W - 0.2, 9.5, q1z + 0.6], [ROOM.W - 0.2, dh - 2.8, q1z + 0.6], [ROOM.W - 0.2, dh - 2.8, q1z - 0.6]], [-1, 0, 0], dfCol, 0);
       addQuad([[ROOM.W - 0.2, 9.5, q3z - 0.6], [ROOM.W - 0.2, 9.5, q3z + 0.6], [ROOM.W - 0.2, dh - 2.8, q3z + 0.6], [ROOM.W - 0.2, dh - 2.8, q3z - 0.6]], [-1, 0, 0], dfCol, 0);
 
-      // Stove Wall
-      addQuad([[ROOM.W, 0, ROOM.D], [-90, 0, ROOM.D], [-90, ROOM.H, ROOM.D], [ROOM.W, ROOM.H, ROOM.D]], [0, 0, -1], wallCol, 0, wallStroke);
+      // Stove Wall (ends at X = 0 — open hallway to the right of the fridge when facing stove!)
+      addQuad([[ROOM.W, 0, ROOM.D], [0, 0, ROOM.D], [0, ROOM.H, ROOM.D], [ROOM.W, ROOM.H, ROOM.D]], [0, 0, -1], wallCol, 0, wallStroke);
 
       // Ceiling & Narrower Skylight (52" x 14")
       if (state.showCeiling) {
