@@ -174,11 +174,127 @@
       color: var(--fg);
     }
 
+    #photoBtn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 25;
+      background: var(--primary);
+      color: var(--primary-fg);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    #photoBtn:hover { filter: brightness(1.08); }
+    #photoBtnBadge {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    #photoModal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 18, 22, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #ffffff;
+      color: var(--fg);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+      width: min(1040px, 100%);
+      max-height: 94vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #f8f9f7;
+    }
+    .modal-schemes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .modal-stage {
+      position: relative;
+      background: #141619;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      min-height: 260px;
+      overflow: hidden;
+    }
+    .modal-stage img {
+      max-width: 100%;
+      max-height: 68vh;
+      object-fit: contain;
+      display: block;
+    }
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(20, 22, 26, 0.72);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      font-size: 18px;
+      padding: 0;
+    }
+    .nav-arrow:hover { background: rgba(20, 22, 26, 0.92); filter: none; }
+    #prevPhotoBtn { left: 12px; }
+    #nextPhotoBtn { right: 12px; }
+    .modal-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+    }
+    #photoCaption {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    #photoCaption strong { color: var(--fg); }
+
     @media (max-width: 640px) {
       #helpBar { display: none; }
       #miniPanel { padding: 7px; }
       #miniMap { width: 150px; height: 136px; }
-      #controlsPanel { width: calc(100vw - 24px); }
+      #controlsPanel { width: calc(100vw - 24px); top: 58px; }
+      #photoBtn { top: 10px; right: 12px; left: 12px; justify-content: center; }
     }
   </style>
 </head>
@@ -186,6 +302,40 @@
 
   <!-- 3D Viewport Canvas -->
   <canvas id="viewCanvas"></canvas>
+
+  <!-- Top Right: Color-Matched Photo Renders Button -->
+  <button id="photoBtn" type="button" title="View photorealistic renders matching your selected color scheme">
+    <span>📷 Photo Renders</span>
+    <span id="photoBtnBadge">All-NICKEBO</span>
+  </button>
+
+  <!-- Photorealistic Renders Modal -->
+  <div id="photoModal" class="hidden" role="dialog" aria-modal="true" aria-label="Photorealistic Kitchen Renders">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div class="modal-schemes">
+          <button data-scheme="twotone" class="scheme-btn" type="button">
+            <span class="swatch" style="background:linear-gradient(180deg,#f5f5f2 50%,#666f67 50%)"></span>
+            Option A: Two-Tone (Green + White)
+          </button>
+          <button data-scheme="nickebo" class="scheme-btn" type="button">
+            <span class="swatch" style="background:#666f67"></span>
+            Option B: All-NICKEBO (#666F67)
+          </button>
+        </div>
+        <button id="closePhotoBtn" type="button">✕ Close</button>
+      </div>
+      <div class="modal-stage">
+        <button id="prevPhotoBtn" class="nav-arrow" type="button" aria-label="Previous view">‹</button>
+        <img id="modalImg" src="" alt="Photorealistic kitchen render" />
+        <button id="nextPhotoBtn" class="nav-arrow" type="button" aria-label="Next view">›</button>
+      </div>
+      <div class="modal-bottom">
+        <div class="flex-wrap" id="angleBtns"></div>
+        <div id="photoCaption"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Top Left: Controls -->
   <div id="controlsPanel" class="panel">
@@ -1208,6 +1358,10 @@
       }
     }
 
+    function getMatchedPhotoScheme() {
+      return (state.upperColor === 'white' && state.lowerColor !== 'white') ? 'twotone' : 'nickebo';
+    }
+
     function syncButtons() {
       document.querySelectorAll('.layout-btn').forEach(b => b.classList.toggle('active', b.dataset.layout === state.layout));
       document.querySelectorAll('.stove-btn').forEach(b => b.classList.toggle('active', b.dataset.stove === state.stoveMode));
@@ -1215,6 +1369,8 @@
       document.querySelectorAll('.upper-btn').forEach(b => b.classList.toggle('active', b.dataset.upper === state.upperColor));
       document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === state.camPreset));
       document.getElementById('stoveSymmetryWrap').style.display = (state.layout === 'concept' || state.layout === 'dec5') ? 'block' : 'none';
+      const matched = getMatchedPhotoScheme();
+      document.getElementById('photoBtnBadge').textContent = matched === 'twotone' ? 'Two-Tone' : 'All-NICKEBO';
     }
 
     document.querySelectorAll('.layout-btn').forEach(b => {
@@ -1288,6 +1444,128 @@
     toggleBtn.addEventListener('click', () => {
       const hidden = controlsBody.classList.toggle('hidden');
       toggleBtn.textContent = hidden ? 'Controls' : 'Hide';
+    });
+
+    // =========================================================================
+    // PHOTOREALISTIC RENDERS MODAL (Auto-matched to 3D color scheme & angle)
+    // =========================================================================
+    const PHOTO_SETS = {
+      twotone: [
+        {
+          id: 'dining',
+          label: 'Dining & Peninsula',
+          src: 'renders/twotone_dining.jpg',
+          caption: '<strong>Option A (Two-Tone):</strong> NICKEBO #666F67 matte gray-green lowers + crisp matte white uppers, black BORGHAMN pulls, black SALLSJÖN faucet, and white/chrome GLENN stools.'
+        },
+        {
+          id: 'stove',
+          label: 'Centered Stove Wall',
+          src: 'renders/twotone_stove.jpg',
+          caption: '<strong>Option A (Two-Tone Stove Wall):</strong> Centered 30" range & OTR microwave flanked by 24" NICKEBO 2-drawer bases + matte white uppers, tight to the black French doors.'
+        }
+      ],
+      nickebo: [
+        {
+          id: 'dining',
+          label: 'Dining & Peninsula',
+          src: 'renders/nickebo_dining.jpg',
+          caption: '<strong>Option B (All-NICKEBO):</strong> Full IKEA NICKEBO matte gray-green (NCS S 6005-G20Y / #666F67), black BORGHAMN pulls, black SALLSJÖN faucet, and white/chrome GLENN stools.'
+        },
+        {
+          id: 'stove',
+          label: 'Centered Stove Wall',
+          src: 'renders/nickebo_stove.jpg',
+          caption: '<strong>Option B (All-NICKEBO Stove Wall):</strong> Centered 24" / 30" / 24" symmetry in full NICKEBO #666F67 with matte black BORGHAMN handles and enclosed 36" fridge.'
+        },
+        {
+          id: 'workzone',
+          label: 'Inside Work Zone',
+          src: 'renders/nickebo_workzone.jpg',
+          caption: '<strong>Option B (Inside Work Zone):</strong> Attached peninsula, 3 oak floating shelves (25¼"), 24" dishwasher, 30" sink under window, and 26" angled corner + 24" upper cabinets.'
+        }
+      ]
+    };
+
+    let modalScheme = 'nickebo';
+    let modalAngleId = 'dining';
+    const photoModal = document.getElementById('photoModal');
+    const modalImg = document.getElementById('modalImg');
+    const photoCaption = document.getElementById('photoCaption');
+    const angleBtnsEl = document.getElementById('angleBtns');
+
+    function renderPhotoModal() {
+      const list = PHOTO_SETS[modalScheme] || PHOTO_SETS.nickebo;
+      let idx = list.findIndex(p => p.id === modalAngleId);
+      if (idx < 0) { idx = 0; modalAngleId = list[0].id; }
+      const item = list[idx];
+
+      modalImg.src = item.src;
+      photoCaption.innerHTML = item.caption;
+
+      document.querySelectorAll('.scheme-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.scheme === modalScheme);
+      });
+
+      angleBtnsEl.innerHTML = '';
+      list.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = p.label;
+        btn.classList.toggle('active', p.id === modalAngleId);
+        btn.addEventListener('click', () => {
+          modalAngleId = p.id;
+          renderPhotoModal();
+        });
+        angleBtnsEl.appendChild(btn);
+      });
+    }
+
+    function openPhotoModal() {
+      modalScheme = getMatchedPhotoScheme();
+      if (state.camPreset === 'stove') modalAngleId = 'stove';
+      else if (state.camPreset === 'sink' && modalScheme === 'nickebo') modalAngleId = 'workzone';
+      else modalAngleId = 'dining';
+      renderPhotoModal();
+      photoModal.classList.remove('hidden');
+    }
+
+    function closePhotoModal() {
+      photoModal.classList.add('hidden');
+    }
+
+    document.getElementById('photoBtn').addEventListener('click', openPhotoModal);
+    document.getElementById('closePhotoBtn').addEventListener('click', closePhotoModal);
+    photoModal.addEventListener('click', (e) => {
+      if (e.target === photoModal) closePhotoModal();
+    });
+
+    document.querySelectorAll('.scheme-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        modalScheme = b.dataset.scheme;
+        // Also sync the 3D viewer colors behind the modal so they match seamlessly!
+        state.layout = 'dec5';
+        state.lowerColor = 'nickebo';
+        state.upperColor = (modalScheme === 'twotone') ? 'white' : 'nickebo';
+        syncButtons();
+        buildScene();
+        renderPhotoModal();
+      });
+    });
+
+    function stepPhoto(delta) {
+      const list = PHOTO_SETS[modalScheme] || PHOTO_SETS.nickebo;
+      const idx = Math.max(0, list.findIndex(p => p.id === modalAngleId));
+      modalAngleId = list[(idx + delta + list.length) % list.length].id;
+      renderPhotoModal();
+    }
+    document.getElementById('prevPhotoBtn').addEventListener('click', () => stepPhoto(-1));
+    document.getElementById('nextPhotoBtn').addEventListener('click', () => stepPhoto(1));
+
+    window.addEventListener('keydown', (e) => {
+      if (photoModal.classList.contains('hidden')) return;
+      if (e.code === 'Escape') closePhotoModal();
+      else if (e.code === 'ArrowLeft') stepPhoto(-1);
+      else if (e.code === 'ArrowRight') stepPhoto(1);
     });
 
     function resize() {
