@@ -1466,7 +1466,13 @@
           id: 'stove',
           label: 'Centered Stove Wall',
           src: 'renders/twotone_stove.jpg',
-          caption: '<strong>Option A (Two-Tone Stove Wall):</strong> Centered 30" range & OTR microwave flanked by 24" NICKEBO 2-drawer bases + matte white uppers, tight to the black French doors.'
+          caption: '<strong>Option A (Two-Tone Stove Wall):</strong> Centered 30" range & OTR microwave flanked by 24" NICKEBO 2-drawer bases + matte white uppers, open hallway & green fridge end-cap panel.'
+        },
+        {
+          id: 'workzone',
+          label: 'Inside Work Zone',
+          src: 'renders/twotone_workzone.jpg',
+          caption: '<strong>Option A (Two-Tone Work Zone):</strong> 75½" peninsula, 3 oak shelves (25¼"), 24" DW, 30" sink, shorter 54½" right return with white angled corner + 24" uppers & immediate exterior French doors.'
         }
       ],
       nickebo: [
@@ -1474,13 +1480,19 @@
           id: 'dining',
           label: 'Dining & Peninsula',
           src: 'renders/nickebo_dining.jpg',
-          caption: '<strong>Option B (All-NICKEBO):</strong> Full IKEA NICKEBO matte gray-green (NCS S 6005-G20Y / #666F67), black BORGHAMN pulls, black SALLSJÖN faucet, and white/chrome GLENN stools.'
+          caption: '<strong>Option B (All-NICKEBO):</strong> Full IKEA NICKEBO matte gray-green (NCS S 6005-G20Y / #666F67), black BORGHAMN pulls, black SALLSJÖN faucet, white/chrome GLENN stools & green fridge end-cap.'
         },
         {
           id: 'stove',
           label: 'Centered Stove Wall',
           src: 'renders/nickebo_stove.jpg',
-          caption: '<strong>Option B (All-NICKEBO Stove Wall):</strong> Centered 24" / 30" / 24" symmetry in full NICKEBO #666F67 with matte black BORGHAMN handles and enclosed 36" fridge.'
+          caption: '<strong>Option B (All-NICKEBO Stove Wall):</strong> Centered 24" / 30" / 24" symmetry in full NICKEBO #666F67 with matte black BORGHAMN handles, open hallway & green fridge end-cap panel.'
+        },
+        {
+          id: 'workzone',
+          label: 'Inside Work Zone',
+          src: 'renders/nickebo_workzone.jpg',
+          caption: '<strong>Option B (All-NICKEBO Work Zone):</strong> 75½" peninsula, 3 oak shelves (25¼"), 24" DW, 30" sink, shorter 54½" right return with NICKEBO angled corner + 24" uppers & immediate exterior French doors.'
         }
       ]
     };
@@ -1522,7 +1534,7 @@
     function openPhotoModal() {
       modalScheme = getMatchedPhotoScheme();
       if (state.camPreset === 'stove') modalAngleId = 'stove';
-      else if (state.camPreset === 'sink' && modalScheme === 'nickebo') modalAngleId = 'workzone';
+      else if (state.camPreset === 'sink') modalAngleId = 'workzone';
       else modalAngleId = 'dining';
       renderPhotoModal();
       photoModal.classList.remove('hidden');
