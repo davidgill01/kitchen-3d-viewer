@@ -240,6 +240,31 @@
       gap: 6px;
       align-items: center;
     }
+    .modal-right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .modal-lighting {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #eceee9;
+      border: 1px solid var(--border);
+    }
+    .light-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+    }
+    .light-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
     .modal-stage {
       position: relative;
       background: #141619;
@@ -323,7 +348,13 @@
             Option B: All-NICKEBO (#666F67)
           </button>
         </div>
-        <button id="closePhotoBtn" type="button">✕ Close</button>
+        <div class="modal-right-controls">
+          <div class="modal-lighting" role="group" aria-label="Lighting condition">
+            <button data-lighting="daylight" class="light-btn" type="button">☀️ Daylight</button>
+            <button data-lighting="lowlight" class="light-btn" type="button">🌙 Low-Light</button>
+          </div>
+          <button id="closePhotoBtn" type="button">✕ Close</button>
+        </div>
       </div>
       <div class="modal-stage">
         <button id="prevPhotoBtn" class="nav-arrow" type="button" aria-label="Previous view">‹</button>
@@ -1460,18 +1491,21 @@
           id: 'dining',
           label: 'Dining & Peninsula',
           src: 'renders/twotone_dining.jpg',
+          srcLow: 'renders/twotone_dining_lowlight.jpg',
           caption: '<strong>Option A (Two-Tone):</strong> NICKEBO #666F67 matte gray-green lowers + crisp matte white uppers, black BORGHAMN pulls, black SALLSJÖN faucet, and white/chrome GLENN stools.'
         },
         {
           id: 'stove',
           label: 'Centered Stove Wall',
           src: 'renders/twotone_stove.jpg',
+          srcLow: 'renders/twotone_stove_lowlight.jpg',
           caption: '<strong>Option A (Two-Tone Stove Wall):</strong> Centered 30" range & OTR microwave flanked by 24" NICKEBO 2-drawer bases + matte white uppers, open hallway & green fridge end-cap panel.'
         },
         {
           id: 'workzone',
           label: 'Inside Work Zone',
           src: 'renders/twotone_workzone.jpg',
+          srcLow: 'renders/twotone_workzone_lowlight.jpg',
           caption: '<strong>Option A (Two-Tone Work Zone):</strong> 75½" peninsula, 3 oak shelves (25¼"), 24" DW, 30" sink, shorter 54½" right return with white angled corner + 24" uppers & immediate exterior French doors.'
         }
       ],
@@ -1480,18 +1514,21 @@
           id: 'dining',
           label: 'Dining & Peninsula',
           src: 'renders/nickebo_dining.jpg',
+          srcLow: 'renders/nickebo_dining_lowlight.jpg',
           caption: '<strong>Option B (All-NICKEBO):</strong> Full IKEA NICKEBO matte gray-green (NCS S 6005-G20Y / #666F67), black BORGHAMN pulls, black SALLSJÖN faucet, white/chrome GLENN stools & green fridge end-cap.'
         },
         {
           id: 'stove',
           label: 'Centered Stove Wall',
           src: 'renders/nickebo_stove.jpg',
+          srcLow: 'renders/nickebo_stove_lowlight.jpg',
           caption: '<strong>Option B (All-NICKEBO Stove Wall):</strong> Centered 24" / 30" / 24" symmetry in full NICKEBO #666F67 with matte black BORGHAMN handles, open hallway & green fridge end-cap panel.'
         },
         {
           id: 'workzone',
           label: 'Inside Work Zone',
           src: 'renders/nickebo_workzone.jpg',
+          srcLow: 'renders/nickebo_workzone_lowlight.jpg',
           caption: '<strong>Option B (All-NICKEBO Work Zone):</strong> 75½" peninsula, 3 oak shelves (25¼"), 24" DW, 30" sink, shorter 54½" right return with NICKEBO angled corner + 24" uppers & immediate exterior French doors.'
         }
       ]
@@ -1499,6 +1536,7 @@
 
     let modalScheme = 'nickebo';
     let modalAngleId = 'dining';
+    let modalLighting = 'lowlight';
     const photoModal = document.getElementById('photoModal');
     const modalImg = document.getElementById('modalImg');
     const photoCaption = document.getElementById('photoCaption');
@@ -1510,11 +1548,17 @@
       if (idx < 0) { idx = 0; modalAngleId = list[0].id; }
       const item = list[idx];
 
-      modalImg.src = item.src;
-      photoCaption.innerHTML = item.caption;
+      modalImg.src = (modalLighting === 'lowlight' && item.srcLow) ? item.srcLow : item.src;
+      const lightTag = modalLighting === 'lowlight'
+        ? '<strong>🌙 Low-Light (2700K–3000K indoor lighting):</strong> '
+        : '<strong>☀️ Daylight:</strong> ';
+      photoCaption.innerHTML = lightTag + item.caption;
 
       document.querySelectorAll('.scheme-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.scheme === modalScheme);
+      });
+      document.querySelectorAll('.light-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.lighting === modalLighting);
       });
 
       angleBtnsEl.innerHTML = '';
@@ -1559,6 +1603,13 @@
         state.upperColor = (modalScheme === 'twotone') ? 'white' : 'nickebo';
         syncButtons();
         buildScene();
+        renderPhotoModal();
+      });
+    });
+
+    document.querySelectorAll('.light-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        modalLighting = b.dataset.lighting;
         renderPhotoModal();
       });
     });
