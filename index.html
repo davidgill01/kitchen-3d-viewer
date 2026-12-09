@@ -604,7 +604,7 @@
       }
     }
 
-    function addShakerFace(x, y, z, w, h, facing, pal, handleType) {
+    function addShakerFace(x, y, z, w, h, facing, pal, handleType, layer = 2) {
       const gap = 0.3;
       const pw = w - gap * 2;
       const ph = h - gap * 2;
@@ -613,6 +613,7 @@
       const metal = isBlackHw ? [32, 34, 38] : [190, 196, 202];
       const metalStroke = isBlackHw ? 'rgba(10,12,14,0.85)' : 'rgba(70,75,82,0.55)';
       const eps = 0.25;
+      const hLayer = layer + 0.05;
 
       if (facing === '+Z' || facing === '-Z') {
         const sx = x + gap, sy = y + gap;
@@ -625,14 +626,14 @@
         const outer = dir > 0
           ? [[sx, sy, fz], [sx + pw, sy, fz], [sx + pw, sy + ph, fz], [sx, sy + ph, fz]]
           : [[sx + pw, sy, fz], [sx, sy, fz], [sx, sy + ph, fz], [sx + pw, sy + ph, fz]];
-        addQuad(outer, n, pal.main, 2, pal.stroke);
+        addQuad(outer, n, pal.main, layer, pal.stroke);
 
         const ix0 = sx + st, ix1 = sx + pw - st, iy0 = sy + st, iy1 = sy + ph - st;
         if (!pal.slab && ix1 > ix0 + 1 && iy1 > iy0 + 1) {
           const inner = dir > 0
             ? [[ix0, iy0, iz], [ix1, iy0, iz], [ix1, iy1, iz], [ix0, iy1, iz]]
             : [[ix1, iy0, iz], [ix0, iy0, iz], [ix0, iy1, iz], [ix1, iy1, iz]];
-          addQuad(inner, n, pal.panel, 2, pal.stroke);
+          addQuad(inner, n, pal.panel, layer, pal.stroke);
         }
 
         if (handleType === 'horiz') {
@@ -642,7 +643,7 @@
           const hv = dir > 0
             ? [[hx, hy, hz], [hx + hw, hy, hz], [hx + hw, hy + 0.6, hz], [hx, hy + 0.6, hz]]
             : [[hx + hw, hy, hz], [hx, hy, hz], [hx, hy + 0.6, hz], [hx + hw, hy + 0.6, hz]];
-          addQuad(hv, n, metal, 2, metalStroke);
+          addQuad(hv, n, metal, hLayer, metalStroke);
         } else if (handleType === 'vertL' || handleType === 'vertR') {
           const hh = Math.min(6.2, ph * 0.26);
           const hx = handleType === 'vertL' ? sx + 1.3 : sx + pw - 1.9;
@@ -650,7 +651,7 @@
           const hv = dir > 0
             ? [[hx, hy, hz], [hx + 0.6, hy, hz], [hx + 0.6, hy + hh, hz], [hx, hy + hh, hz]]
             : [[hx + 0.6, hy, hz], [hx, hy, hz], [hx, hy + hh, hz], [hx + 0.6, hy + hh, hz]];
-          addQuad(hv, n, metal, 2, metalStroke);
+          addQuad(hv, n, metal, hLayer, metalStroke);
         }
       } else {
         const sz = z + gap, sy = y + gap;
@@ -663,14 +664,14 @@
         const outer = dir > 0
           ? [[fx, sy, sz + pw], [fx, sy, sz], [fx, sy + ph, sz], [fx, sy + ph, sz + pw]]
           : [[fx, sy, sz], [fx, sy, sz + pw], [fx, sy + ph, sz + pw], [fx, sy + ph, sz]];
-        addQuad(outer, n, pal.main, 2, pal.stroke);
+        addQuad(outer, n, pal.main, layer, pal.stroke);
 
         const iz0 = sz + st, iz1 = sz + pw - st, iy0 = sy + st, iy1 = sy + ph - st;
         if (!pal.slab && iz1 > iz0 + 1 && iy1 > iy0 + 1) {
           const inner = dir > 0
             ? [[ix, iy0, iz1], [ix, iy0, iz0], [ix, iy1, iz0], [ix, iy1, iz1]]
             : [[ix, iy0, iz0], [ix, iy0, iz1], [ix, iy1, iz1], [ix, iy1, iz0]];
-          addQuad(inner, n, pal.panel, 2, pal.stroke);
+          addQuad(inner, n, pal.panel, layer, pal.stroke);
         }
 
         if (handleType === 'horiz') {
@@ -680,7 +681,7 @@
           const hv = dir > 0
             ? [[hx, hy, hz + hw], [hx, hy, hz], [hx, hy + 0.6, hz], [hx, hy + 0.6, hz + hw]]
             : [[hx, hy, hz], [hx, hy, hz + hw], [hx, hy + 0.6, hz + hw], [hx, hy + 0.6, hz]];
-          addQuad(hv, n, metal, 2, metalStroke);
+          addQuad(hv, n, metal, hLayer, metalStroke);
         } else if (handleType === 'vertL' || handleType === 'vertR') {
           const hh = Math.min(6.2, ph * 0.26);
           const hz = handleType === 'vertL' ? sz + 1.3 : sz + pw - 1.9;
@@ -688,7 +689,7 @@
           const hv = dir > 0
             ? [[hx, hy, hz + 0.6], [hx, hy, hz], [hx, hy + hh, hz], [hx, hy + hh, hz + 0.6]]
             : [[hx, hy, hz], [hx, hy, hz + 0.6], [hx, hy + hh, hz + 0.6], [hx, hy + hh, hz]];
-          addQuad(hv, n, metal, 2, metalStroke);
+          addQuad(hv, n, metal, hLayer, metalStroke);
         }
       }
     }
@@ -937,67 +938,76 @@
         if (state.cornerMode === 'split') {
           // Split Design: Lower 20"H × 19"D Countertop Coffee Garage (opens/closes)
           // + Upper Two Closed 24"×40" Wall Cabinets (same door height as stove wall!)
+          // Strictly layered above countertop (layer 2.5): interior 3.0..3.1, appliances 3.2, outer shell/uppers 3.3, fronts 3.4
           const pD = 19.0, pW = 48.0, pX0 = ROOM.W - pD, pY0 = COUNTER_TOP, gH = 20.0;
           const upY0 = pY0 + gH; // 55.625"
           const upH = 40.0;      // 55.625" .. 95.625" (matches stove-wall 24"×40" uppers!)
           const woodIn = [198, 166, 124];
-          // Lower half: 48"W × 19"D × 20"H Appliance Garage on continuous quartz counter
           if (state.garageOpen) {
-            addBox(pX0, pY0, 0, pD, gH, 1.2, pal.main, 1, pal.stroke);
-            addBox(pX0, pY0, pW - 1.2, pD, gH, 1.2, pal.main, 1, pal.stroke);
-            addBox(pX0, pY0 + gH - 1.2, 0, pD, 1.2, pW, pal.main, 1, pal.stroke);
-            addQuad([[ROOM.W - 0.9, pY0, 1.2], [ROOM.W - 0.9, pY0, pW - 1.2], [ROOM.W - 0.9, pY0 + gH - 1.2, pW - 1.2], [ROOM.W - 0.9, pY0 + gH - 1.2, 1.2]], [-1, 0, 0], woodIn, 1);
-            // Espresso machine, grinder, and toaster on continuous quartz countertop
-            addBox(ROOM.W - 14.5, pY0, 7.5, 12.0, 13.5, 11.5, steel, 3, 'rgba(70,75,80,0.5)');
-            addBox(ROOM.W - 11.5, pY0, 21.0, 8.5, 11.5, 6.5, [42, 44, 48], 3, 'rgba(20,22,24,0.5)');
-            addBox(ROOM.W - 13.5, pY0, 31.5, 10.5, 7.5, 9.5, steel, 3, 'rgba(70,75,80,0.5)');
-            // Short folded-open 20" garage doors on left & right
-            addBox(pX0 - 11.0, pY0 + 0.5, 0.2, 11.0, gH - 1.2, 1.2, pal.main, 2, pal.stroke);
-            addBox(pX0 - 11.0, pY0 + 0.5, pW - 1.4, 11.0, gH - 1.2, 1.2, pal.main, 2, pal.stroke);
+            // Warm oak back wall (split into 2 bays on layer 3.0)
+            addQuad([[ROOM.W - 0.9, pY0, 1.2], [ROOM.W - 0.9, pY0, 24.0], [ROOM.W - 0.9, upY0 - 1.2, 24.0], [ROOM.W - 0.9, upY0 - 1.2, 1.2]], [-1, 0, 0], woodIn, 3.0);
+            addQuad([[ROOM.W - 0.9, pY0, 24.0], [ROOM.W - 0.9, pY0, pW - 1.2], [ROOM.W - 0.9, upY0 - 1.2, pW - 1.2], [ROOM.W - 0.9, upY0 - 1.2, 24.0]], [-1, 0, 0], woodIn, 3.0);
+            // Appliances on continuous quartz counter (layer 3.15)
+            addBox(ROOM.W - 14.5, pY0, 7.5, 12.0, 13.5, 11.5, steel, 3.15, 'rgba(70,75,80,0.5)');
+            addBox(ROOM.W - 11.5, pY0, 21.0, 8.5, 11.5, 6.5, [42, 44, 48], 3.15, 'rgba(20,22,24,0.5)');
+            addBox(ROOM.W - 13.5, pY0, 31.5, 10.5, 7.5, 9.5, steel, 3.15, 'rgba(70,75,80,0.5)');
+            // Outer side panels & top shelf of garage (layer 3.3 so solid right side panel cleanly occludes interior)
+            addBox(pX0, pY0, 0, pD, gH, 1.2, pal.main, 3.3, pal.stroke);
+            addBox(pX0, pY0, pW - 1.2, pD, gH, 1.2, pal.main, 3.3, pal.stroke);
+            addBox(pX0, upY0 - 1.2, 0, pD, 1.2, pW, pal.main, 3.3, pal.stroke);
+            // Compact folded-open bi-fold door edges (layer 3.4)
+            addBox(pX0 - 3.2, pY0 + 0.4, 0.2, 3.2, gH - 1.0, 1.4, pal.main, 3.4, pal.stroke);
+            addBox(pX0 - 3.2, pY0 + 0.4, pW - 1.6, 3.2, gH - 1.0, 1.4, pal.main, 3.4, pal.stroke);
           } else {
-            addBox(pX0, pY0, 0, pD, gH, pW, pal.trim, 1, pal.stroke);
-            addShakerFace(pX0, pY0, 0, pW * 0.5, gH, '-X', pal, 'vertR');
-            addShakerFace(pX0, pY0, pW * 0.5, pW * 0.5, gH, '-X', pal, 'vertL');
+            // Closed lower 20"H garage (split into two 24" boxes on layer 3.2 + doors on 3.35)
+            addBox(pX0, pY0, 0, pD, gH, 24.0, pal.trim, 3.2, pal.stroke);
+            addBox(pX0, pY0, 24.0, pD, gH, 24.0, pal.trim, 3.2, pal.stroke);
+            addShakerFace(pX0, pY0, 0, 24.0, gH, '-X', pal, 'vertR', 3.35);
+            addShakerFace(pX0, pY0, 24.0, 24.0, gH, '-X', pal, 'vertL', 3.35);
           }
           // Upper half: Two CLOSED 24"×40" upper cabinets (exact same size as stove wall!)
-          addWallCabinet(pX0, upY0, 0, 24.0, upH, pD, '-X', 1, upPal);
-          addWallCabinet(pX0, upY0, 24.0, 24.0, upH, pD, '-X', 1, upPal);
+          addBox(pX0, upY0, 0, pD, upH, 24.0, upPal.trim, 3.2, upPal.stroke);
+          addBox(pX0, upY0, 24.0, pD, upH, 24.0, upPal.trim, 3.2, upPal.stroke);
+          addShakerFace(pX0, upY0, 0, 24.0, upH, '-X', upPal, 'vertR', 3.35);
+          addShakerFace(pX0, upY0, 24.0, 24.0, upH, '-X', upPal, 'vertL', 3.35);
           miniRects.push({ x: pX0, z: 0, w: pD, d: pW, type: 'tall', label: 'Split Garage' });
           addLabel3D(pX0 - 2.5, upY0 + 20, pW * 0.5, '24"×40" Closed Uppers (×2)', [-1, 0, 0]);
           addLabel3D(pX0 - 2.5, pY0 + 10, pW * 0.5, '20"H Coffee Garage (19"D)', [-1, 0, 0]);
         } else if (state.cornerMode === 'pantry') {
           // Countertop-standing Pantry / Coffee Bar Hutch (48"W × 19"D × 58"H + 2.375" crown to 96" ceiling)
-          // Sits directly on top of finished countertop (bottom panel omitted so quartz runs continuously inside)
+          // Strictly layered above countertop (2.5): back 3.0, shelves/divider 3.1, appliances 3.15, outer shell 3.3, doors 3.4
           const pD = 19.0, pW = 48.0, pX0 = ROOM.W - pD, pY0 = COUNTER_TOP, pH = 58.0;
           const woodIn = [198, 166, 124];
           const woodStroke = 'rgba(120,90,56,0.42)';
           // Crown / top scribe to 96" ceiling
-          addBox(pX0 - 0.8, pY0 + pH, 0, pD + 0.8, ROOM.H - (pY0 + pH), pW + 0.8, upPal.trim, 1, upPal.stroke);
+          addBox(pX0 - 0.8, pY0 + pH, 0, pD + 0.8, ROOM.H - (pY0 + pH), pW + 0.8, upPal.trim, 3.3, upPal.stroke);
           if (state.garageOpen) {
-            // Outer shell: left side panel (Z=0), right side cover panel (Z=pW-1.2), top panel, center divider (Z=pW/2)
-            addBox(pX0, pY0, 0, pD, pH, 1.2, upPal.main, 1, upPal.stroke);
-            addBox(pX0, pY0, pW - 1.2, pD, pH, 1.2, upPal.main, 1, upPal.stroke);
-            addBox(pX0, pY0 + pH - 1.5, 0, pD, 1.5, pW, upPal.main, 1, upPal.stroke);
-            // Warm oak back panel & center divider (above coffee bar counter zone)
-            addQuad([[ROOM.W - 0.9, pY0, 1.2], [ROOM.W - 0.9, pY0, pW - 1.2], [ROOM.W - 0.9, pY0 + pH - 1.5, pW - 1.2], [ROOM.W - 0.9, pY0 + pH - 1.5, 1.2]], [-1, 0, 0], woodIn, 1);
-            addBox(pX0 + 1.2, pY0 + 21.0, pW * 0.5 - 0.6, pD - 2.2, pH - 22.5, 1.2, woodIn, 2, woodStroke);
-            // 3 upper pantry shelves (first shelf at +21" for espresso steam clearance)
+            // Warm oak back panel (split into left & right bays on layer 3.0)
+            addQuad([[ROOM.W - 0.9, pY0, 1.2], [ROOM.W - 0.9, pY0, 24.0], [ROOM.W - 0.9, pY0 + pH - 1.5, 24.0], [ROOM.W - 0.9, pY0 + pH - 1.5, 1.2]], [-1, 0, 0], woodIn, 3.0);
+            addQuad([[ROOM.W - 0.9, pY0, 24.0], [ROOM.W - 0.9, pY0, pW - 1.2], [ROOM.W - 0.9, pY0 + pH - 1.5, pW - 1.2], [ROOM.W - 0.9, pY0 + pH - 1.5, 24.0]], [-1, 0, 0], woodIn, 3.0);
+            // Center divider & 3 upper pantry shelves (split into left & right bays on layer 3.1)
+            addBox(pX0 + 1.2, pY0 + 21.0, 23.4, pD - 2.2, pH - 22.5, 1.2, woodIn, 3.1, woodStroke);
             [21.0, 33.0, 45.0].forEach(dy => {
-              addBox(pX0 + 1.2, pY0 + dy, 1.2, pD - 2.2, 1.2, pW - 2.4, woodIn, 2, woodStroke);
+              addBox(pX0 + 1.2, pY0 + dy, 1.2, pD - 2.2, 1.2, 22.2, woodIn, 3.1, woodStroke);
+              addBox(pX0 + 1.2, pY0 + dy, 24.6, pD - 2.2, 1.2, 22.2, woodIn, 3.1, woodStroke);
             });
-            // Coffee bar appliances on continuous quartz countertop inside hutch:
-            // Espresso machine (stainless), grinder (black), toaster (stainless)
-            addBox(ROOM.W - 14.5, pY0, 7.5, 12.0, 13.5, 11.5, steel, 3, 'rgba(70,75,80,0.5)');
-            addBox(ROOM.W - 11.5, pY0, 21.0, 8.5, 11.5, 6.5, [42, 44, 48], 3, 'rgba(20,22,24,0.5)');
-            addBox(ROOM.W - 13.5, pY0, 31.5, 10.5, 7.5, 9.5, steel, 3, 'rgba(70,75,80,0.5)');
-            // Folded-open bi-fold / wide-swing doors on left (Z=0) and right (Z=pW)
-            addBox(pX0 - 11.5, pY0 + 0.5, 0.2, 11.5, pH - 1.5, 1.2, upPal.main, 2, upPal.stroke);
-            addBox(pX0 - 11.5, pY0 + 0.5, pW - 1.4, 11.5, pH - 1.5, 1.2, upPal.main, 2, upPal.stroke);
+            // Coffee bar appliances on continuous quartz countertop (layer 3.15)
+            addBox(ROOM.W - 14.5, pY0, 7.5, 12.0, 13.5, 11.5, steel, 3.15, 'rgba(70,75,80,0.5)');
+            addBox(ROOM.W - 11.5, pY0, 21.0, 8.5, 11.5, 6.5, [42, 44, 48], 3.15, 'rgba(20,22,24,0.5)');
+            addBox(ROOM.W - 13.5, pY0, 31.5, 10.5, 7.5, 9.5, steel, 3.15, 'rgba(70,75,80,0.5)');
+            // Outer green side panels & top panel (layer 3.3 so solid side panel cleanly occludes oak interior)
+            addBox(pX0, pY0, 0, pD, pH, 1.2, upPal.main, 3.3, upPal.stroke);
+            addBox(pX0, pY0, pW - 1.2, pD, pH, 1.2, upPal.main, 3.3, upPal.stroke);
+            addBox(pX0, pY0 + pH - 1.5, 0, pD, 1.5, pW, upPal.main, 3.3, upPal.stroke);
+            // Compact folded-open bi-fold door edges (layer 3.4 — never blocks sightline into hutch)
+            addBox(pX0 - 3.2, pY0 + 0.5, 0.2, 3.2, pH - 1.5, 1.4, upPal.main, 3.4, upPal.stroke);
+            addBox(pX0 - 3.2, pY0 + 0.5, pW - 1.6, 3.2, pH - 1.5, 1.4, upPal.main, 3.4, upPal.stroke);
           } else {
-            // Closed double-bay NICKEBO pantry doors facing -X
-            addBox(pX0, pY0, 0, pD, pH, pW, upPal.trim, 1, upPal.stroke);
-            addShakerFace(pX0, pY0, 0, pW * 0.5, pH, '-X', upPal, 'vertR');
-            addShakerFace(pX0, pY0, pW * 0.5, pW * 0.5, pH, '-X', upPal, 'vertL');
+            // Closed double-bay NICKEBO pantry doors facing -X (split into two 24" boxes on 3.2 + doors on 3.35)
+            addBox(pX0, pY0, 0, pD, pH, 24.0, upPal.trim, 3.2, upPal.stroke);
+            addBox(pX0, pY0, 24.0, pD, pH, 24.0, upPal.trim, 3.2, upPal.stroke);
+            addShakerFace(pX0, pY0, 0, 24.0, pH, '-X', upPal, 'vertR', 3.35);
+            addShakerFace(pX0, pY0, 24.0, 24.0, pH, '-X', upPal, 'vertL', 3.35);
           }
           miniRects.push({ x: pX0, z: 0, w: pD, d: pW, type: 'tall', label: 'Pantry' });
           addLabel3D(pX0 - 2.5, pY0 + pH - 14, pW * 0.5, '48"×19"D Pantry Hutch', [-1, 0, 0]);
