@@ -394,8 +394,9 @@
 
       <div id="cornerModeWrap" class="section">
         <div class="label">Right Corner (54½" Return)</div>
-        <div class="grid-2">
-          <button data-corner="pantry" class="corner-btn" type="button" title='48"W × 19"D Countertop Pantry / Coffee Bar Hutch'>Pantry Hutch (19"D)</button>
+        <div class="grid-3">
+          <button data-corner="split" class="corner-btn" type="button" title='20"H Lower Coffee Garage (19"D) + Two Closed 24"×40" Uppers'>Split Garage</button>
+          <button data-corner="pantry" class="corner-btn" type="button" title='Full-Height 48"W × 19"D Pantry / Coffee Bar Hutch'>Full Pantry</button>
           <button data-corner="uppers" class="corner-btn" type="button" title='Original Dec 5: 26" Angled Corner + 24" Upper'>Corner Uppers</button>
         </div>
       </div>
@@ -490,7 +491,7 @@
 
     const state = {
       layout: 'dec5',
-      cornerMode: 'pantry',
+      cornerMode: 'split',
       stoveMode: 'ikea24',
       lowerColor: 'nickebo',
       upperColor: 'nickebo',
@@ -913,9 +914,10 @@
         // Sink wall + Right return countertops (exact 1 1/8" thick) + 4" matching composite backsplash
         addCountertop(penX + 25.5, 0, ROOM.W - (penX + 25.5), 25.5, counterCol, counterStroke);
         addCountertop(ROOM.W - 25.5, 25.5, 25.5, 29.5, counterCol, counterStroke);
-        const bsEndX = (state.cornerMode === 'pantry') ? (ROOM.W - 19.0) : ROOM.W;
+        const hasHutch = (state.cornerMode === 'pantry' || state.cornerMode === 'split');
+        const bsEndX = hasHutch ? (ROOM.W - 19.0) : ROOM.W;
         addBox(penX - 14, COUNTER_TOP, 0, bsEndX - (penX - 14), 4.0, 0.75, counterCol, 3, counterStroke);
-        if (state.cornerMode !== 'pantry') {
+        if (!hasHutch) {
           addBox(ROOM.W - 0.75, COUNTER_TOP, 0, 0.75, 4.0, 55.0, counterCol, 3, counterStroke);
         }
         // Sink (VRESJÖN steel) & Faucet (SALLSJÖN matte black) on layer 3
@@ -932,7 +934,38 @@
         }
         addLabel3D(34.6, 82, 8, '25¼" Shelves (×3)', [0, 0, 1]);
 
-        if (state.cornerMode === 'pantry') {
+        if (state.cornerMode === 'split') {
+          // Split Design: Lower 20"H × 19"D Countertop Coffee Garage (opens/closes)
+          // + Upper Two Closed 24"×40" Wall Cabinets (same door height as stove wall!)
+          const pD = 19.0, pW = 48.0, pX0 = ROOM.W - pD, pY0 = COUNTER_TOP, gH = 20.0;
+          const upY0 = pY0 + gH; // 55.625"
+          const upH = 40.0;      // 55.625" .. 95.625" (matches stove-wall 24"×40" uppers!)
+          const woodIn = [198, 166, 124];
+          // Lower half: 48"W × 19"D × 20"H Appliance Garage on continuous quartz counter
+          if (state.garageOpen) {
+            addBox(pX0, pY0, 0, pD, gH, 1.2, pal.main, 1, pal.stroke);
+            addBox(pX0, pY0, pW - 1.2, pD, gH, 1.2, pal.main, 1, pal.stroke);
+            addBox(pX0, pY0 + gH - 1.2, 0, pD, 1.2, pW, pal.main, 1, pal.stroke);
+            addQuad([[ROOM.W - 0.9, pY0, 1.2], [ROOM.W - 0.9, pY0, pW - 1.2], [ROOM.W - 0.9, pY0 + gH - 1.2, pW - 1.2], [ROOM.W - 0.9, pY0 + gH - 1.2, 1.2]], [-1, 0, 0], woodIn, 1);
+            // Espresso machine, grinder, and toaster on continuous quartz countertop
+            addBox(ROOM.W - 14.5, pY0, 7.5, 12.0, 13.5, 11.5, steel, 3, 'rgba(70,75,80,0.5)');
+            addBox(ROOM.W - 11.5, pY0, 21.0, 8.5, 11.5, 6.5, [42, 44, 48], 3, 'rgba(20,22,24,0.5)');
+            addBox(ROOM.W - 13.5, pY0, 31.5, 10.5, 7.5, 9.5, steel, 3, 'rgba(70,75,80,0.5)');
+            // Short folded-open 20" garage doors on left & right
+            addBox(pX0 - 11.0, pY0 + 0.5, 0.2, 11.0, gH - 1.2, 1.2, pal.main, 2, pal.stroke);
+            addBox(pX0 - 11.0, pY0 + 0.5, pW - 1.4, 11.0, gH - 1.2, 1.2, pal.main, 2, pal.stroke);
+          } else {
+            addBox(pX0, pY0, 0, pD, gH, pW, pal.trim, 1, pal.stroke);
+            addShakerFace(pX0, pY0, 0, pW * 0.5, gH, '-X', pal, 'vertR');
+            addShakerFace(pX0, pY0, pW * 0.5, pW * 0.5, gH, '-X', pal, 'vertL');
+          }
+          // Upper half: Two CLOSED 24"×40" upper cabinets (exact same size as stove wall!)
+          addWallCabinet(pX0, upY0, 0, 24.0, upH, pD, '-X', 1, upPal);
+          addWallCabinet(pX0, upY0, 24.0, 24.0, upH, pD, '-X', 1, upPal);
+          miniRects.push({ x: pX0, z: 0, w: pD, d: pW, type: 'tall', label: 'Split Garage' });
+          addLabel3D(pX0 - 2.5, upY0 + 20, pW * 0.5, '24"×40" Closed Uppers (×2)', [-1, 0, 0]);
+          addLabel3D(pX0 - 2.5, pY0 + 10, pW * 0.5, '20"H Coffee Garage (19"D)', [-1, 0, 0]);
+        } else if (state.cornerMode === 'pantry') {
           // Countertop-standing Pantry / Coffee Bar Hutch (48"W × 19"D × 58"H + 2.375" crown to 96" ceiling)
           // Sits directly on top of finished countertop (bottom panel omitted so quartz runs continuously inside)
           const pD = 19.0, pW = 48.0, pX0 = ROOM.W - pD, pY0 = COUNTER_TOP, pH = 58.0;
@@ -1449,7 +1482,7 @@
     }
 
     function getMatchedPhotoScheme() {
-      if (state.layout === 'dec5' && state.cornerMode === 'pantry') return 'pantry';
+      if (state.layout === 'dec5' && (state.cornerMode === 'pantry' || state.cornerMode === 'split')) return 'pantry';
       return (state.upperColor === 'white' && state.lowerColor !== 'white') ? 'twotone' : 'nickebo';
     }
 
